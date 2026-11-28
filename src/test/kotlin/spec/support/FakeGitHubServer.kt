@@ -1,7 +1,6 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support
 
 import com.sun.net.httpserver.HttpExchange
-import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -27,8 +26,8 @@ data class FakePullRequest(
     val comments: MutableList<String> = mutableListOf(),
 )
 
-class FakeGitHub : AutoCloseable {
-    private val server = fakeServer(::handle)
+class FakeGitHubServer private constructor() : AutoCloseable {
+    private val server = unstartedServer(::handle)
     private val pullRequestPath = Regex("/repos/$REPOSITORY/pulls/(\\d+)")
     private val commentPath = Regex("/repos/$REPOSITORY/issues/(\\d+)/comments")
 
@@ -37,12 +36,17 @@ class FakeGitHub : AutoCloseable {
 
     val writes: List<String> get() = recordedWrites.toList()
 
-    val endpoint = GitHubEndpoint(apiUrl = "${server.url}/api", graphqlUrl = "${server.url}/api/graphql", repository = REPOSITORY)
+    val apiUrl: String = "${server.url}/api"
+    val graphqlUrl: String = "${server.url}/api/graphql"
 
     fun pullRequest(head: String): FakePullRequest = pullRequests.single { it.head == head }
 
     override fun close() {
         server.stop(0)
+    }
+
+    companion object {
+        fun start(): FakeGitHubServer = FakeGitHubServer().apply { server.start() }
     }
 
     private fun handle(exchange: HttpExchange) {

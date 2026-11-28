@@ -33,7 +33,7 @@ fun main(arguments: Array<String>) {
             }
 
             "publish" -> {
-                val endpoint =
+                val gitHubEndpoint =
                     GitHubEndpoint(
                         apiUrl = environment.getValue("GITHUB_API_URL"),
                         graphqlUrl = environment.getValue("GITHUB_GRAPHQL_URL"),
@@ -42,7 +42,7 @@ fun main(arguments: Array<String>) {
                 PublishJob(
                     runnerPaths = runnerPaths,
                     versionSources = versionSources,
-                    endpoint = endpoint,
+                    gitHubEndpoint = gitHubEndpoint,
                     logDestination = System.out,
                 ).run(
                     token = environment["TOKEN"],

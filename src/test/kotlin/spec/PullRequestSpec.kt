@@ -1,12 +1,13 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec
 
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelog
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHub
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMaven
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakePullRequest
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
@@ -24,31 +25,34 @@ class PullRequestSpec {
     private val repository = FakeRepository()
 
     @AutoClose
-    private val maven = FakeMaven()
+    private val mavenServer = FakeMavenServer.start()
 
     @AutoClose
-    private val changelog = FakeChangelog()
+    private val changelogServer = FakeChangelogServer.start()
 
     @AutoClose
-    private val github = FakeGitHub()
+    private val gitHubServer = FakeGitHubServer.start()
 
     @AutoClose
     private val runner = FakeRunner()
 
-    private val versionSources = VersionSources(changelogUrl = changelog.url, mavenRepositoryUrls = maven.urls)
+    private val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenServer.urls)
+
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
     fun `should open a pull request`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -59,7 +63,7 @@ class PullRequestSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        val pullRequest = github.pullRequest(MANUAL_MERGE_BRANCH)
+        val pullRequest = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH)
         assertEquals(
             expected =
                 FakePullRequest(
@@ -98,15 +102,15 @@ class PullRequestSpec {
                 "kotlin-js-store/yarn.lock" to "Resolved before\n",
             ),
         )
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        maven.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -133,7 +137,7 @@ class PullRequestSpec {
                 - A stable version moves only to stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version.
                 - The lock file `kotlin-js-store/yarn.lock` was updated with `./gradlew kotlinUpgradeYarnLock`.
                 """.trimIndent() + "\n",
-            actual = github.pullRequest(MANUAL_MERGE_BRANCH).body,
+            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).body,
         )
         assertEquals(
             expected =
@@ -147,5 +151,9 @@ class PullRequestSpec {
     }
 
     private fun outcome(): Outcome =
-        Outcome(changedFiles = repository.changedFiles(), gitHubWrites = github.writes.toList(), gradleCalls = repository.gradleCalls())
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = repository.gradleCalls(),
+        )
 }

@@ -1,14 +1,16 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHub
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMaven
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.everyLibraryGroup
 import org.junit.jupiter.api.AutoClose
@@ -21,18 +23,21 @@ class FailureTest {
     private val repository = FakeRepository()
 
     @AutoClose
-    private val maven = FakeMaven()
+    private val mavenServer = FakeMavenServer.start()
 
     @AutoClose
-    private val changelog = EditableChangelog()
+    private val changelogServer = EditableChangelogServer.start()
 
     @AutoClose
-    private val github = FakeGitHub()
+    private val gitHubServer = FakeGitHubServer.start()
 
     @AutoClose
     private val runner = FakeRunner()
 
-    private val versionSources = VersionSources(changelogUrl = changelog.url, mavenRepositoryUrls = maven.urls)
+    private val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenServer.urls)
+
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     private val nothingChanged = Outcome(changedFiles = mapOf("main" to emptySet()))
 
@@ -40,14 +45,14 @@ class FailureTest {
     fun `should fail without changing anything when no token of the GitHub App is passed`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -70,7 +75,7 @@ class FailureTest {
     fun `should fail without changing anything when auto-merge is not a merge method`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -89,7 +94,7 @@ class FailureTest {
     fun `should fail without changing anything when auto-merge has no valid update types`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -110,7 +115,7 @@ class FailureTest {
     fun `should fail without changing anything when the project directory has no version catalog`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -139,7 +144,7 @@ class FailureTest {
                     """.trimIndent() + "\n",
             ),
         )
-        maven.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -161,8 +166,8 @@ class FailureTest {
     fun `should fail without changing anything when the CHANGELOG lists no stable release`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        changelog.text = changelogNamed("no-stable-release.md")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        changelogServer.text = changelogNamed("no-stable-release.md")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -183,7 +188,7 @@ class FailureTest {
         repository.commit(
             mapOf(CATALOG to everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
         )
-        changelog.text = changelogNamed("no-material3.md")
+        changelogServer.text = changelogNamed("no-material3.md")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -233,5 +238,9 @@ class FailureTest {
     }
 
     private fun outcome(): Outcome =
-        Outcome(changedFiles = repository.changedFiles(), gitHubWrites = github.writes.toList(), gradleCalls = repository.gradleCalls())
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = repository.gradleCalls(),
+        )
 }

@@ -9,7 +9,7 @@ import java.io.File
 class PublishJob(
     private val runnerPaths: RunnerPaths,
     private val versionSources: VersionSources,
-    private val endpoint: GitHubEndpoint,
+    private val gitHubEndpoint: GitHubEndpoint,
     private val logDestination: Appendable,
 ) {
     private val workspace = Workspace(runnerPaths.workspace)
@@ -30,7 +30,7 @@ class PublishJob(
             Publication(
                 settings,
                 Planner(settings, versionSources, workspace, logDestination),
-                GitHub(endpoint, token),
+                GitHub(gitHubEndpoint, token),
                 appSlug,
                 eventField(runnerPaths.event, "repository", "default_branch"),
             ).publish()

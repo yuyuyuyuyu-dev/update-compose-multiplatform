@@ -2,9 +2,9 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support
 
 import java.util.concurrent.ConcurrentHashMap
 
-class FakeMaven : AutoCloseable {
+class FakeMavenServer private constructor() : AutoCloseable {
     private val metadata = ConcurrentHashMap<String, String>()
-    private val server = fakeServer { it.respond(metadata[it.requestURI.path.removePrefix("/")]) }
+    private val server = unstartedServer { it.respond(metadata[it.requestURI.path.removePrefix("/")]) }
 
     val urls: List<String> = listOf("central", "google", "plugins").map { "${server.url}/$it" }
 
@@ -27,6 +27,10 @@ class FakeMaven : AutoCloseable {
 
     override fun close() {
         server.stop(0)
+    }
+
+    companion object {
+        fun start(): FakeMavenServer = FakeMavenServer().apply { server.start() }
     }
 
     private fun put(

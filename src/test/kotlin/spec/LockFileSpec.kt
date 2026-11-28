@@ -1,12 +1,13 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec
 
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelog
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHub
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMaven
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
@@ -24,18 +25,21 @@ class LockFileSpec {
     private val repository = FakeRepository()
 
     @AutoClose
-    private val maven = FakeMaven()
+    private val mavenServer = FakeMavenServer.start()
 
     @AutoClose
-    private val changelog = FakeChangelog()
+    private val changelogServer = FakeChangelogServer.start()
 
     @AutoClose
-    private val github = FakeGitHub()
+    private val gitHubServer = FakeGitHubServer.start()
 
     @AutoClose
     private val runner = FakeRunner()
 
-    private val versionSources = VersionSources(changelogUrl = changelog.url, mavenRepositoryUrls = maven.urls)
+    private val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenServer.urls)
+
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
     fun `should update the Yarn lock files`() {
@@ -47,14 +51,14 @@ class LockFileSpec {
                 "kotlin-js-store/wasm/yarn.lock" to "Resolved before\n",
             ),
         )
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -98,14 +102,14 @@ class LockFileSpec {
                 "kotlin-js-store/wasm/package-lock.json" to "{}\n",
             ),
         )
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -145,5 +149,9 @@ class LockFileSpec {
     }
 
     private fun outcome(): Outcome =
-        Outcome(changedFiles = repository.changedFiles(), gitHubWrites = github.writes.toList(), gradleCalls = repository.gradleCalls())
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = repository.gradleCalls(),
+        )
 }

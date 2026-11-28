@@ -1,12 +1,13 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec
 
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelog
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHub
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMaven
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
@@ -25,18 +26,21 @@ class VersionCatalogSpec {
     private val repository = FakeRepository()
 
     @AutoClose
-    private val maven = FakeMaven()
+    private val mavenServer = FakeMavenServer.start()
 
     @AutoClose
-    private val changelog = FakeChangelog()
+    private val changelogServer = FakeChangelogServer.start()
 
     @AutoClose
-    private val github = FakeGitHub()
+    private val gitHubServer = FakeGitHubServer.start()
 
     @AutoClose
     private val runner = FakeRunner()
 
-    private val versionSources = VersionSources(changelogUrl = changelog.url, mavenRepositoryUrls = maven.urls)
+    private val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenServer.urls)
+
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
     fun `should update the version catalog`() {
@@ -61,18 +65,18 @@ class VersionCatalogSpec {
                     """.trimIndent() + "\n",
             ),
         )
-        maven.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
-        maven.publish("io.coil-kt.coil3:coil-compose", "3.2.0", "3.3.0")
-        maven.publish("org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
-        maven.publishPlugin("org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
-        maven.publishPlugin("com.android.application", "8.13.0", "8.13.1", repository = "google")
+        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish("io.coil-kt.coil3:coil-compose", "3.2.0", "3.3.0")
+        mavenServer.publish("org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
+        mavenServer.publishPlugin("org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
+        mavenServer.publishPlugin("com.android.application", "8.13.0", "8.13.1", repository = "google")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -118,20 +122,20 @@ class VersionCatalogSpec {
         repository.commit(
             mapOf(CATALOG to everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
         )
-        maven.publish(
+        mavenServer.publish(
             "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
             "2.9.6",
             "2.10.0",
             "2.11.0",
         )
-        maven.publish("org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
+        mavenServer.publish("org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -167,14 +171,14 @@ class VersionCatalogSpec {
             ),
             projectDirectory = "example",
         )
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -206,5 +210,9 @@ class VersionCatalogSpec {
     }
 
     private fun outcome(): Outcome =
-        Outcome(changedFiles = repository.changedFiles(), gitHubWrites = github.writes.toList(), gradleCalls = repository.gradleCalls())
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = repository.gradleCalls(),
+        )
 }

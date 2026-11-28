@@ -1,16 +1,18 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelog
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHub
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMaven
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
 import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
@@ -22,24 +24,27 @@ class HandoverTest {
     private val repository = FakeRepository()
 
     @AutoClose
-    private val maven = FakeMaven()
+    private val mavenServer = FakeMavenServer.start()
 
     @AutoClose
-    private val changelog = FakeChangelog()
+    private val changelogServer = FakeChangelogServer.start()
 
     @AutoClose
-    private val github = FakeGitHub()
+    private val gitHubServer = FakeGitHubServer.start()
 
     @AutoClose
     private val runner = FakeRunner()
 
-    private val versionSources = VersionSources(changelogUrl = changelog.url, mavenRepositoryUrls = maven.urls)
+    private val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenServer.urls)
+
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
     fun `should publish nothing when the default branch moves while the lock files are updated`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0"), "kotlin-js-store/yarn.lock" to "Resolved before\n"))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
 
@@ -50,7 +55,7 @@ class HandoverTest {
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
@@ -74,20 +79,20 @@ class HandoverTest {
     fun `should publish nothing when the updates change while the lock files are updated`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0"), "kotlin-js-store/yarn.lock" to "Resolved before\n"))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
         val updated = update.run()
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
@@ -109,7 +114,7 @@ class HandoverTest {
     fun `should fail without publishing when the update job hands over a file other than the lock files`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0"), "kotlin-js-store/yarn.lock" to "Resolved before\n"))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publishPaths = runner.paths(repository.checkout())
@@ -117,7 +122,7 @@ class HandoverTest {
             PublishJob(
                 runnerPaths = publishPaths,
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -141,5 +146,9 @@ class HandoverTest {
     }
 
     private fun outcome(): Outcome =
-        Outcome(changedFiles = repository.changedFiles(), gitHubWrites = github.writes.toList(), gradleCalls = repository.gradleCalls())
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = repository.gradleCalls(),
+        )
 }

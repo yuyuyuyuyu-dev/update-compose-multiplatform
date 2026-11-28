@@ -1,11 +1,12 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHub
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMaven
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
@@ -23,18 +24,21 @@ class VersionChoiceTest {
     private val repository = FakeRepository()
 
     @AutoClose
-    private val maven = FakeMaven()
+    private val mavenServer = FakeMavenServer.start()
 
     @AutoClose
-    private val changelog = EditableChangelog()
+    private val changelogServer = EditableChangelogServer.start()
 
     @AutoClose
-    private val github = FakeGitHub()
+    private val gitHubServer = FakeGitHubServer.start()
 
     @AutoClose
     private val runner = FakeRunner()
 
-    private val versionSources = VersionSources(changelogUrl = changelog.url, mavenRepositoryUrls = maven.urls)
+    private val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenServer.urls)
+
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     private val nothingChanged = Outcome(changedFiles = mapOf("main" to emptySet()))
 
@@ -42,14 +46,14 @@ class VersionChoiceTest {
     fun `should leave the paired libraries alone while Compose Multiplatform is not updated`() {
         // Arrange
         repository.commit(mapOf(CATALOG to everyLibraryGroup("1.10.1", "1.10.0-alpha06", "1.2.0", "2.9.6", "2.9.2")))
-        maven.publish("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
+        mavenServer.publish("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -78,14 +82,14 @@ class VersionChoiceTest {
                     ),
             ),
         )
-        changelog.text = changelogNamed("second-beta.md")
+        changelogServer.text = changelogNamed("second-beta.md")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -102,7 +106,7 @@ class VersionChoiceTest {
         )
         assertEquals(
             expected = "build(deps): update Compose Multiplatform to 1.11.0-beta02",
-            actual = github.pullRequest(MANUAL_MERGE_BRANCH).title,
+            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title,
         )
         assertEquals(
             expected =
@@ -118,14 +122,14 @@ class VersionChoiceTest {
     fun `should keep a version newer than any that the repositories have`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.5.0")))
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -159,15 +163,15 @@ class VersionChoiceTest {
                     """.trimIndent() + "\n",
             ),
         )
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
-        maven.publish("io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
+        mavenServer.publish("io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -179,7 +183,7 @@ class VersionChoiceTest {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertTrue(repository.file(MANUAL_MERGE_BRANCH, CATALOG).contains("ktor = \"3.3.0\""))
-        assertEquals(expected = "build(deps): update ktor to 3.3.0", actual = github.pullRequest(MANUAL_MERGE_BRANCH).title)
+        assertEquals(expected = "build(deps): update ktor to 3.3.0", actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title)
         assertEquals(
             expected =
                 Outcome(
@@ -194,14 +198,14 @@ class VersionChoiceTest {
     fun `should leave a dependency alone and warn when no repository has it`() {
         // Arrange
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0", okio = "3.15.0")))
-        maven.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -249,16 +253,16 @@ class VersionChoiceTest {
                     """.trimIndent() + "\n",
             ),
         )
-        maven.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        maven.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
-        maven.publish("com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish("com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
         val update =
             UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -290,7 +294,7 @@ class VersionChoiceTest {
                     """.trimIndent() + "\n",
             ),
         )
-        maven.publish(
+        mavenServer.publish(
             "com.google.guava:guava",
             "33.0.0-jre",
             "33.0.0-android",
@@ -304,7 +308,7 @@ class VersionChoiceTest {
             PublishJob(
                 runnerPaths = runner.paths(repository.checkout()),
                 versionSources = versionSources,
-                endpoint = github.endpoint,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
@@ -317,7 +321,7 @@ class VersionChoiceTest {
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected = "build(deps): update com.google.guava:guava to 33.1.0-jre",
-            actual = github.pullRequest(MANUAL_MERGE_BRANCH).title,
+            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title,
         )
         assertEquals(
             expected =
@@ -330,5 +334,9 @@ class VersionChoiceTest {
     }
 
     private fun outcome(): Outcome =
-        Outcome(changedFiles = repository.changedFiles(), gitHubWrites = github.writes.toList(), gradleCalls = repository.gradleCalls())
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = repository.gradleCalls(),
+        )
 }
