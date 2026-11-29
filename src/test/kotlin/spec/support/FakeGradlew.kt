@@ -9,9 +9,11 @@ class FakeGradlew : AutoCloseable {
 
     val script: String =
         """
-        #!/bin/sh
+        #!/bin/bash
         set -eu
-        '$java' -cp '$classpath' '${FakeGradlew::class.java.name}' '${log.path}' "${'$'}@"
+        log='${log.path}'
+        tasks=("${'$'}@")
+        '$java' -cp '$classpath' '${FakeGradlew::class.java.name}' "${'$'}log" "${'$'}{tasks[@]}"
         """.trimIndent() + "\n"
 
     fun calls(): List<String> = log.readLines()
