@@ -11,7 +11,7 @@ A reusable workflow that keeps the version catalog of a Compose Multiplatform pr
 
 ## Why it was built
 
-I was maintaining my Compose Multiplatform apps with Dependabot and Renovate, and learned that they do not fit such a project. The libraries around Compose Multiplatform have to be chosen to match Compose Multiplatform itself, not bumped to their latest versions. A new Kotlin breaks the build until the JS lock file is updated, and a new Compose Multiplatform does the same to the Wasm lock file when the project uses npm. Leaving only some libraries to this workflow still left the lock files broken by the others, so it now takes care of the whole version catalog.
+I was maintaining my Compose Multiplatform apps with Dependabot and Renovate, and learned that they do not fit such a project. The libraries around Compose Multiplatform have to be chosen to match Compose Multiplatform itself, not bumped to their latest versions. A new Kotlin breaks the build until the JS lock file is updated, and a new Compose Multiplatform does the same to the JS and Wasm lock files when the project uses npm. Only Kotlin and Compose Multiplatform need the lock files updated, but Dependabot and Renovate do not update them, so Kotlin has to be left to this workflow too. Rather than asking you to keep several libraries away from those tools, this workflow takes care of the whole version catalog.
 
 ## What it does
 
