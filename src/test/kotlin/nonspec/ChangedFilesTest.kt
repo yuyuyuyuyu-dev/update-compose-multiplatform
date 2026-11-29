@@ -118,7 +118,11 @@ class ChangedFilesTest {
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "README.md", body = "An app\n"),
                 GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
-                GitEntry(path = "gradlew", body = gradlew.script + "echo \"Written by gradlew\" > README.md\n", executable = true),
+                GitEntry(
+                    path = "gradlew",
+                    body = gradlew.script + "Path(\"README.md\").write_text(\"Written by gradlew\\n\")\n",
+                    executable = true,
+                ),
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
