@@ -79,10 +79,12 @@ class HandoverTest {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertTrue(
-            runner.log.lines().contains(
-                "::warning::The default branch moved while the lock files were being updated, " +
-                    "so nothing is published. The next run updates it.",
-            ),
+            runner.log
+                .lines()
+                .contains(
+                    "::warning::The default branch moved while the lock files were being updated, " +
+                        "so nothing is published. The next run updates it.",
+                ),
         )
         assertEquals(
             expected = Outcome(changedFiles = mapOf("main" to setOf("README.md")), gradleCalls = listOf("kotlinUpgradeYarnLock")),
@@ -124,10 +126,12 @@ class HandoverTest {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertTrue(
-            runner.log.lines().contains(
-                "::warning::The updates changed while the lock files were being updated, " +
-                    "so nothing is published. The next run picks them up.",
-            ),
+            runner.log
+                .lines()
+                .contains(
+                    "::warning::The updates changed while the lock files were being updated, " +
+                        "so nothing is published. The next run picks them up.",
+                ),
         )
         assertEquals(
             expected = Outcome(changedFiles = mapOf("main" to emptySet()), gradleCalls = listOf("kotlinUpgradeYarnLock")),

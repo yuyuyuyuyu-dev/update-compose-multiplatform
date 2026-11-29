@@ -21,11 +21,13 @@ class FakeRepository private constructor() : AutoCloseable {
 
     fun add(vararg entries: GitEntry): FakeRepository {
         entries.forEach { entry ->
-            staging.resolve(entry.path).apply {
-                parentFile.mkdirs()
-                writeText(entry.body)
-                setExecutable(entry.executable)
-            }
+            staging
+                .resolve(entry.path)
+                .apply {
+                    parentFile.mkdirs()
+                    writeText(entry.body)
+                    setExecutable(entry.executable)
+                }
             git(staging, "add", "--", entry.path)
         }
         return this
@@ -77,11 +79,12 @@ class FakeRepository private constructor() : AutoCloseable {
 
     companion object {
         fun initBare(): FakeRepository =
-            FakeRepository().apply {
-                git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-                git(root, "init", "--quiet", "--initial-branch=main", staging.path)
-                git(staging, "remote", "add", "origin", origin.path)
-            }
+            FakeRepository()
+                .apply {
+                    git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+                    git(root, "init", "--quiet", "--initial-branch=main", staging.path)
+                    git(staging, "remote", "add", "origin", origin.path)
+                }
     }
 }
 

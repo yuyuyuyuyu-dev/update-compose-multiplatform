@@ -5,9 +5,11 @@ import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 
 fun unstartedServer(handle: (HttpExchange) -> Unit): HttpServer =
-    HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-        createContext("/") { handle(it) }
-    }
+    HttpServer
+        .create(InetSocketAddress("127.0.0.1", 0), 0)
+        .apply {
+            createContext("/") { handle(it) }
+        }
 
 val HttpServer.url: String get() = "http://127.0.0.1:${address.port}"
 

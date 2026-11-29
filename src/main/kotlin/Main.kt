@@ -25,11 +25,12 @@ fun main(arguments: Array<String>) {
     val result =
         when (arguments.single()) {
             "update" -> {
-                UpdateJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out).run(
-                    projectDirectoryToUpdate = environment["PROJECT_DIRECTORY_TO_UPDATE"],
-                    autoMerge = environment["AUTO_MERGE"],
-                    autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
-                )
+                UpdateJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out)
+                    .run(
+                        projectDirectoryToUpdate = environment["PROJECT_DIRECTORY_TO_UPDATE"],
+                        autoMerge = environment["AUTO_MERGE"],
+                        autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
+                    )
             }
 
             "publish" -> {

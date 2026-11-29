@@ -161,7 +161,8 @@ private fun pullRequest(element: JsonElement): PullRequest {
     return PullRequest(
         json
             .getValue("number")
-            .jsonPrimitive.content
+            .jsonPrimitive
+            .content
             .toInt(),
         json.getValue("node_id").jsonPrimitive.content,
         json.getValue("html_url").jsonPrimitive.content,

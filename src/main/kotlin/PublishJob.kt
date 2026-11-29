@@ -162,9 +162,11 @@ class PublishJob(
         private fun pushBranch(branch: String) {
             val holdsTree =
                 workspace.git("ls-remote", "--heads", "origin", "refs/heads/$branch").isNotEmpty() &&
-                    workspace.git("fetch", "--quiet", "--depth=1", "origin", "refs/heads/$branch").let {
-                        workspace.git("rev-parse", "FETCH_HEAD^{tree}") == workspace.git("rev-parse", "HEAD^{tree}")
-                    }
+                    workspace
+                        .git("fetch", "--quiet", "--depth=1", "origin", "refs/heads/$branch")
+                        .let {
+                            workspace.git("rev-parse", "FETCH_HEAD^{tree}") == workspace.git("rev-parse", "HEAD^{tree}")
+                        }
             if (holdsTree) {
                 logDestination.appendLine("$branch already holds this update.")
             } else {

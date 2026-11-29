@@ -1,4 +1,6 @@
 style:
+  CascadingCallWrapping:
+    active: true
   MaxLineLength:
     active: false
   ForbiddenImport:
