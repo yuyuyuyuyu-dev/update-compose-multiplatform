@@ -27,7 +27,7 @@ data class FakePullRequest(
 )
 
 class FakeGitHubServer private constructor() : AutoCloseable {
-    private val server = unstartedServer(::handle)
+    private val server = unstartedServer(handle = ::handle)
     private val pullRequestPath = Regex("/repos/$REPOSITORY/pulls/(\\d+)")
     private val commentPath = Regex("/repos/$REPOSITORY/issues/(\\d+)/comments")
 
@@ -55,7 +55,7 @@ class FakeGitHubServer private constructor() : AutoCloseable {
         val body = exchange.requestBody.bufferedReader().readText()
         val json = if (body.isBlank()) JsonObject(emptyMap()) else Json.parseToJsonElement(body).jsonObject
         if (method != "GET") {
-            recordedWrites += if (path == "/graphql") "$method $path ${mutationName(json)}" else "$method $path"
+            recordedWrites += if (path == "/graphql") "$method $path ${mutationName(json = json)}" else "$method $path"
         }
         val authorized =
             exchange.requestHeaders
@@ -63,8 +63,18 @@ class FakeGitHubServer private constructor() : AutoCloseable {
                 .orEmpty()
                 .removePrefix("Bearer ")
                 .isNotBlank()
-        val response = if (authorized) route(method, path, exchange.requestURI.rawQuery.orEmpty(), json) else null
-        exchange.respond(response?.toString())
+        val response =
+            if (authorized) {
+                route(
+                    method = method,
+                    path = path,
+                    query = exchange.requestURI.rawQuery.orEmpty(),
+                    json = json,
+                )
+            } else {
+                null
+            }
+        exchange.respond(body = response?.toString())
     }
 
     private fun route(
@@ -74,18 +84,18 @@ class FakeGitHubServer private constructor() : AutoCloseable {
         json: JsonObject,
     ): JsonElement? =
         when {
-            method == "GET" && path.startsWith("/users/") -> user(path)
-            method == "GET" && path == "/repos/$REPOSITORY/pulls" -> listPullRequests(query)
-            method == "POST" && path == "/repos/$REPOSITORY/pulls" -> createPullRequest(json)
-            method == "PATCH" && pullRequestPath.matches(path) -> editPullRequest(path, json)
-            method == "POST" && commentPath.matches(path) -> comment(path, json)
-            method == "POST" && path == "/graphql" -> setAutoMerge(json)
+            method == "GET" && path.startsWith("/users/") -> user(path = path)
+            method == "GET" && path == "/repos/$REPOSITORY/pulls" -> listPullRequests(query = query)
+            method == "POST" && path == "/repos/$REPOSITORY/pulls" -> createPullRequest(json = json)
+            method == "PATCH" && pullRequestPath.matches(path) -> editPullRequest(path = path, json = json)
+            method == "POST" && commentPath.matches(path) -> comment(path = path, json = json)
+            method == "POST" && path == "/graphql" -> setAutoMerge(json = json)
             else -> null
         }
 
     private fun user(path: String): JsonObject =
         buildJsonObject {
-            put("login", decode(path.removePrefix("/users/")))
+            put("login", decode(text = path.removePrefix("/users/")))
             put("id", 41898282)
         }
 
@@ -93,7 +103,7 @@ class FakeGitHubServer private constructor() : AutoCloseable {
         val parameters =
             query
                 .split("&")
-                .associate { decode(it.substringBefore("=")) to decode(it.substringAfter("=")) }
+                .associate { decode(text = it.substringBefore("=")) to decode(text = it.substringAfter("=")) }
         val matching =
             pullRequests.filter {
                 it.state == parameters["state"] && "octo-org:${it.head}" == parameters["head"] &&
@@ -105,47 +115,48 @@ class FakeGitHubServer private constructor() : AutoCloseable {
     private fun createPullRequest(json: JsonObject): JsonObject {
         val created =
             FakePullRequest(
-                pullRequests.size + 1,
-                json.text("head"),
-                json.text("base"),
-                json.text("title"),
-                json.text("body"),
+                number = pullRequests.size + 1,
+                head = json.text(name = "head"),
+                base = json.text(name = "base"),
+                title = json.text(name = "title"),
+                body = json.text(name = "body"),
             )
         pullRequests += created
-        return json(created)
+        return json(pullRequest = created)
     }
 
     private fun editPullRequest(
         path: String,
         json: JsonObject,
     ): JsonObject {
-        val pullRequest = numbered(pullRequestPath.matchEntire(path)!!.groupValues[1])
+        val pullRequest = numbered(number = pullRequestPath.matchEntire(path)!!.groupValues[1])
         json["title"]?.let { pullRequest.title = it.jsonPrimitive.content }
         json["body"]?.let { pullRequest.body = it.jsonPrimitive.content }
         json["state"]?.let { pullRequest.state = it.jsonPrimitive.content }
-        return json(pullRequest)
+        return json(pullRequest = pullRequest)
     }
 
     private fun comment(
         path: String,
         json: JsonObject,
     ): JsonObject {
-        numbered(commentPath.matchEntire(path)!!.groupValues[1]).comments += json.text("body")
+        numbered(number = commentPath.matchEntire(path)!!.groupValues[1]).comments += json.text(name = "body")
         return JsonObject(emptyMap())
     }
 
     private fun setAutoMerge(json: JsonObject): JsonObject {
         val pullRequest =
             numbered(
-                json
-                    .getValue("variables")
-                    .jsonObject
-                    .text("id")
-                    .removePrefix("PR_"),
+                number =
+                    json
+                        .getValue("variables")
+                        .jsonObject
+                        .text(name = "id")
+                        .removePrefix("PR_"),
             )
         pullRequest.autoMerge =
             Regex("mergeMethod: (\\w+)")
-                .find(json.text("query"))
+                .find(json.text(name = "query"))
                 ?.groupValues
                 ?.get(1)
                 ?.lowercase()
@@ -166,7 +177,7 @@ class FakeGitHubServer private constructor() : AutoCloseable {
 
     private fun mutationName(json: JsonObject): String =
         Regex("\\{\\s*(\\w+)\\(")
-            .find(json.text("query"))
+            .find(json.text(name = "query"))
             ?.groupValues
             ?.get(1)
             .orEmpty()

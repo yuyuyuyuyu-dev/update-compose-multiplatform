@@ -6,7 +6,7 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.url
 
 class EditableChangelogServer private constructor() : AutoCloseable {
     var text: String = checkNotNull(EditableChangelogServer::class.java.getResource("/spec/changelog/paired.md")).readText()
-    private val server = unstartedServer { it.respond(text) }
+    private val server = unstartedServer { it.respond(body = text) }
 
     val url: String = "${server.url}/CHANGELOG.md"
 

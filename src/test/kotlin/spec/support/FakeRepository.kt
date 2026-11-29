@@ -28,14 +28,14 @@ class FakeRepository private constructor() : AutoCloseable {
                     writeText(entry.body)
                     setExecutable(entry.executable)
                 }
-            git(staging, "add", "--", entry.path)
+            git(directory = staging, "add", "--", entry.path)
         }
         return this
     }
 
     fun commit(message: String) {
         git(
-            staging,
+            directory = staging,
             "-c",
             "user.name=Octocat",
             "-c",
@@ -45,9 +45,9 @@ class FakeRepository private constructor() : AutoCloseable {
             "--message",
             message,
         )
-        git(staging, "push", "--quiet", "origin", "main")
+        git(directory = staging, "push", "--quiet", "origin", "main")
         if (firstCommit == null) {
-            firstCommit = git(staging, "rev-parse", "HEAD")
+            firstCommit = git(directory = staging, "rev-parse", "HEAD")
         }
     }
 
@@ -55,29 +55,38 @@ class FakeRepository private constructor() : AutoCloseable {
         branch: String,
         message: String,
     ) {
-        git(staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
-        git(staging, "merge", "--quiet", "--squash", "FETCH_HEAD")
+        git(directory = staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
+        git(directory = staging, "merge", "--quiet", "--squash", "FETCH_HEAD")
         commit(message = message)
     }
 
     fun clone(destination: File) {
-        git(root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", destination.path)
+        git(directory = root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", destination.path)
     }
 
     fun file(
         branch: String,
         path: String,
-    ): String = git(origin, "show", "$branch:$path", trim = false)
+    ): String = git(directory = origin, "show", "$branch:$path", trim = false)
 
-    fun commits(branch: String): List<String> = git(origin, "log", "--format=%an <%ae> %s", "$firstCommit..$branch").lines()
+    fun commits(branch: String): List<String> = git(directory = origin, "log", "--format=%an <%ae> %s", "$firstCommit..$branch").lines()
 
     fun changedFiles(): Map<String, Set<String>> =
-        git(origin, "for-each-ref", "--format=%(refname)")
+        git(directory = origin, "for-each-ref", "--format=%(refname)")
             .lines()
             .filter(String::isNotEmpty)
             .associate { ref ->
                 ref.removePrefix("refs/heads/") to
-                    git(origin, "diff", "--name-only", checkNotNull(firstCommit), ref).lines().filter(String::isNotEmpty).toSet()
+                    git(
+                        directory = origin,
+                        "diff",
+                        "--name-only",
+                        checkNotNull(firstCommit),
+                        ref,
+                    )
+                        .lines()
+                        .filter(String::isNotEmpty)
+                        .toSet()
             }
 
     override fun close() {
@@ -88,9 +97,9 @@ class FakeRepository private constructor() : AutoCloseable {
         fun initBare(): FakeRepository =
             FakeRepository()
                 .apply {
-                    git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-                    git(root, "init", "--quiet", "--initial-branch=main", staging.path)
-                    git(staging, "remote", "add", "origin", origin.path)
+                    git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+                    git(directory = root, "init", "--quiet", "--initial-branch=main", staging.path)
+                    git(directory = staging, "remote", "add", "origin", origin.path)
                 }
     }
 }

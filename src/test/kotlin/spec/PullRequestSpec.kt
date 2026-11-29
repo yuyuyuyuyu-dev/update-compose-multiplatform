@@ -55,7 +55,7 @@ class PullRequestSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -81,15 +81,15 @@ class PullRequestSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        val pullRequest = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH)
+        val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
         assertEquals(
             expected =
                 FakePullRequest(
-                    1,
-                    MANUAL_MERGE_BRANCH,
-                    "main",
-                    "build(deps): update io.ktor:ktor-client-core to 3.3.0",
-                    pullRequest.body,
+                    number = 1,
+                    head = MANUAL_MERGE_BRANCH,
+                    base = "main",
+                    title = "build(deps): update io.ktor:ktor-client-core to 3.3.0",
+                    body = pullRequest.body,
                 ),
             actual = pullRequest,
         )
@@ -99,7 +99,7 @@ class PullRequestSpec {
                     "fake-app[bot] <41898282+fake-app[bot]@users.noreply.github.com> " +
                         "build(deps): update io.ktor:ktor-client-core to 3.3.0",
                 ),
-            actual = repository.commits(MANUAL_MERGE_BRANCH),
+            actual = repository.commits(branch = MANUAL_MERGE_BRANCH),
         )
         assertEquals(
             expected =
@@ -121,8 +121,8 @@ class PullRequestSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -164,7 +164,7 @@ class PullRequestSpec {
                 - A stable version moves only to stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version.
                 - The lock file `kotlin-js-store/yarn.lock` was updated with `./gradlew kotlinUpgradeYarnLock`.
                 """.trimIndent() + "\n",
-            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).body,
+            actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).body,
         )
         assertEquals(
             expected =

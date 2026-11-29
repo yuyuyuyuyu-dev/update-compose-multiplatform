@@ -12,25 +12,25 @@ class FakeReleaseRepository private constructor() : AutoCloseable {
     fun release(tag: String) {
         releaseTag = tag
         val fixture = root.resolve("fixture")
-        git(root, "init", "--quiet", "--initial-branch=main", fixture.path)
-        commit(fixture, "Earlier release")
-        git(fixture, "tag", "v1.9.0")
-        git(fixture, "tag", "v1")
-        commit(fixture, "Prerelease")
-        git(fixture, "tag", "v1.9.1-rc.1")
-        commit(fixture, "New release")
-        git(fixture, "tag", tag)
-        git(fixture, "push", "--quiet", origin.path, "main", "--tags")
+        git(directory = root, "init", "--quiet", "--initial-branch=main", fixture.path)
+        commit(directory = fixture, message = "Earlier release")
+        git(directory = fixture, "tag", "v1.9.0")
+        git(directory = fixture, "tag", "v1")
+        commit(directory = fixture, message = "Prerelease")
+        git(directory = fixture, "tag", "v1.9.1-rc.1")
+        commit(directory = fixture, message = "New release")
+        git(directory = fixture, "tag", tag)
+        git(directory = fixture, "push", "--quiet", origin.path, "main", "--tags")
     }
 
     fun clone(destination: File) {
-        git(destination, "init", "--quiet", "--initial-branch=main")
-        git(destination, "remote", "add", "origin", origin.path)
-        git(destination, "fetch", "--quiet", "--depth=1", "origin", "+refs/tags/$releaseTag:refs/tags/$releaseTag")
-        git(destination, "checkout", "--quiet", "--force", "refs/tags/$releaseTag")
+        git(directory = destination, "init", "--quiet", "--initial-branch=main")
+        git(directory = destination, "remote", "add", "origin", origin.path)
+        git(directory = destination, "fetch", "--quiet", "--depth=1", "origin", "+refs/tags/$releaseTag:refs/tags/$releaseTag")
+        git(directory = destination, "checkout", "--quiet", "--force", "refs/tags/$releaseTag")
     }
 
-    fun tags(): List<String> = git(origin, "for-each-ref", "--format=%(refname:short) %(subject)", "refs/tags").lines()
+    fun tags(): List<String> = git(directory = origin, "for-each-ref", "--format=%(refname:short) %(subject)", "refs/tags").lines()
 
     override fun close() {
         root.deleteRecursively()
@@ -38,7 +38,7 @@ class FakeReleaseRepository private constructor() : AutoCloseable {
 
     companion object {
         fun initBare(): FakeReleaseRepository =
-            FakeReleaseRepository().apply { git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path) }
+            FakeReleaseRepository().apply { git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path) }
     }
 
     private fun commit(
@@ -46,7 +46,7 @@ class FakeReleaseRepository private constructor() : AutoCloseable {
         message: String,
     ) {
         git(
-            directory,
+            directory = directory,
             "-c",
             "user.name=Octocat",
             "-c",

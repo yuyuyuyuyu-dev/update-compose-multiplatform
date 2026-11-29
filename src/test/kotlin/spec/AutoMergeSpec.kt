@@ -56,7 +56,7 @@ class AutoMergeSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -88,7 +88,7 @@ class AutoMergeSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = "squash", actual = gitHubServer.pullRequest(AUTO_MERGE_BRANCH).autoMerge)
+        assertEquals(expected = "squash", actual = gitHubServer.pullRequest(head = AUTO_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(
@@ -108,7 +108,7 @@ class AutoMergeSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -134,7 +134,7 @@ class AutoMergeSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertNull(actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
+        assertNull(actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(
@@ -154,8 +154,8 @@ class AutoMergeSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "4.0.0")
-        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "4.0.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -187,10 +187,16 @@ class AutoMergeSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = catalog(ktor = "3.2.0", okio = "3.16.0"), actual = repository.file(AUTO_MERGE_BRANCH, CATALOG))
-        assertEquals(expected = catalog(ktor = "4.0.0", okio = "3.15.0"), actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG))
-        assertEquals(expected = "squash", actual = gitHubServer.pullRequest(AUTO_MERGE_BRANCH).autoMerge)
-        assertNull(actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
+        assertEquals(
+            expected = catalog(ktor = "3.2.0", okio = "3.16.0"),
+            actual = repository.file(branch = AUTO_MERGE_BRANCH, path = CATALOG),
+        )
+        assertEquals(
+            expected = catalog(ktor = "4.0.0", okio = "3.15.0"),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
+        )
+        assertEquals(expected = "squash", actual = gitHubServer.pullRequest(head = AUTO_MERGE_BRANCH).autoMerge)
+        assertNull(actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(

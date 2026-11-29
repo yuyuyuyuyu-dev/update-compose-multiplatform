@@ -74,11 +74,11 @@ class VersionCatalogSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
-        mavenServer.publish("io.coil-kt.coil3:coil-compose", "3.2.0", "3.3.0")
-        mavenServer.publish("org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
-        mavenServer.publishPlugin("org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
-        mavenServer.publishPlugin("com.android.application", "8.13.0", "8.13.1", repository = "google")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "io.coil-kt.coil3:coil-compose", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
+        mavenServer.publishPlugin(id = "org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
+        mavenServer.publishPlugin(id = "com.android.application", "8.13.0", "8.13.1", repository = "google")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -121,7 +121,7 @@ class VersionCatalogSpec {
                 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
                 androidApplication = "com.android.application:8.13.1"
                 """.trimIndent() + "\n",
-            actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
         )
         assertEquals(
             expected =
@@ -153,12 +153,12 @@ class VersionCatalogSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish(
-            "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
+            coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
             "2.9.6",
             "2.10.0",
             "2.11.0",
         )
-        mavenServer.publish("org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -193,7 +193,7 @@ class VersionCatalogSpec {
                     lifecycle = "2.10.0-alpha06",
                     navigation = "2.9.2",
                 ),
-            actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
         )
         assertEquals(
             expected =
@@ -216,7 +216,7 @@ class VersionCatalogSpec {
                 GitEntry(path = "example/gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -242,10 +242,10 @@ class VersionCatalogSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(MANUAL_MERGE_BRANCH, "example/$CATALOG"))
+        assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "example/$CATALOG"))
         assertEquals(
-            expected = resolvedLockFile("kotlinUpgradeYarnLock", catalog(ktor = "3.3.0")),
-            actual = repository.file(MANUAL_MERGE_BRANCH, "example/kotlin-js-store/yarn.lock"),
+            expected = resolvedLockFile(task = "kotlinUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "example/kotlin-js-store/yarn.lock"),
         )
         assertEquals(
             expected =

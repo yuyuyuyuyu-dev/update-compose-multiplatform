@@ -67,7 +67,7 @@ class VersionChoiceTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -115,7 +115,7 @@ class VersionChoiceTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        changelogServer.text = changelogNamed("second-beta.md")
+        changelogServer.text = changelogNamed(name = "second-beta.md")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -150,11 +150,11 @@ class VersionChoiceTest {
                     lifecycle = "2.11.0-beta02",
                     navigation = "2.10.0-beta02",
                 ),
-            actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
         )
         assertEquals(
             expected = "build(deps): update Compose Multiplatform to 1.11.0-beta02",
-            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title,
+            actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).title,
         )
         assertEquals(
             expected =
@@ -175,7 +175,7 @@ class VersionChoiceTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -228,8 +228,8 @@ class VersionChoiceTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
-        mavenServer.publish("io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -255,8 +255,8 @@ class VersionChoiceTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertContains(charSequence = repository.file(MANUAL_MERGE_BRANCH, CATALOG), other = "ktor = \"3.3.0\"")
-        assertEquals(expected = "build(deps): update ktor to 3.3.0", actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title)
+        assertContains(charSequence = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG), other = "ktor = \"3.3.0\"")
+        assertEquals(expected = "build(deps): update ktor to 3.3.0", actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).title)
         assertEquals(
             expected =
                 Outcome(
@@ -276,7 +276,7 @@ class VersionChoiceTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -307,7 +307,10 @@ class VersionChoiceTest {
             element =
                 "::warning::versions.ktor is not updated, because no repository has io.ktor:ktor-client-core.",
         )
-        assertEquals(expected = catalog(ktor = "3.2.0", okio = "3.16.0"), actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG))
+        assertEquals(
+            expected = catalog(ktor = "3.2.0", okio = "3.16.0"),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
+        )
         assertEquals(
             expected =
                 Outcome(
@@ -343,9 +346,9 @@ class VersionChoiceTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
-        mavenServer.publish("com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -397,7 +400,7 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish(
-            "com.google.guava:guava",
+            coordinates = "com.google.guava:guava",
             "33.0.0-jre",
             "33.0.0-android",
             "33.1.0-jre",
@@ -431,7 +434,7 @@ class VersionChoiceTest {
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected = "build(deps): update com.google.guava:guava to 33.1.0-jre",
-            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title,
+            actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).title,
         )
         assertEquals(
             expected =

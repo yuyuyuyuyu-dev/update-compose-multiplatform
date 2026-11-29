@@ -60,7 +60,7 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -98,7 +98,7 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         GitHub(endpoint = gitHubEndpoint, token = "fake-app-token")
             .createPullRequest(
                 branch = MANUAL_MERGE_BRANCH,
@@ -133,7 +133,7 @@ class PullRequestTest {
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected = "build(deps): update io.ktor:ktor-client-core to 3.3.0",
-            actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title,
+            actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).title,
         )
         assertEquals(
             expected =
@@ -154,7 +154,7 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -172,7 +172,7 @@ class PullRequestTest {
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
-        val commits = repository.commits(MANUAL_MERGE_BRANCH)
+        val commits = repository.commits(branch = MANUAL_MERGE_BRANCH)
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -198,7 +198,7 @@ class PullRequestTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = commits, actual = repository.commits(MANUAL_MERGE_BRANCH))
+        assertEquals(expected = commits, actual = repository.commits(branch = MANUAL_MERGE_BRANCH))
         assertEquals(
             expected =
                 Outcome(
@@ -218,7 +218,7 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -236,7 +236,7 @@ class PullRequestTest {
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -262,7 +262,7 @@ class PullRequestTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        val pullRequest = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH)
+        val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
         assertEquals(expected = "closed", actual = pullRequest.state)
         assertEquals(expected = listOf("Closing because main needs none of these updates any more."), actual = pullRequest.comments)
         assertEquals(
@@ -289,7 +289,7 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -307,8 +307,8 @@ class PullRequestTest {
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
-        gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge = "squash"
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
+        gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge = "squash"
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -334,7 +334,7 @@ class PullRequestTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertNull(actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
+        assertNull(actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(
@@ -359,8 +359,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "4.0.0")
-        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "4.0.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -379,7 +379,7 @@ class PullRequestTest {
         )
             .run(token = "fake-app-token", appSlug = "fake-app", autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
         repository.squashMerge(branch = AUTO_MERGE_BRANCH, message = "build(deps): update com.squareup.okio:okio to 3.16.0 (#1)")
-        gitHubServer.pullRequest(AUTO_MERGE_BRANCH).state = "closed"
+        gitHubServer.pullRequest(head = AUTO_MERGE_BRANCH).state = "closed"
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -411,7 +411,10 @@ class PullRequestTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = catalog(ktor = "4.0.0", okio = "3.16.0"), actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG))
+        assertEquals(
+            expected = catalog(ktor = "4.0.0", okio = "3.16.0"),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
+        )
         assertEquals(
             expected =
                 listOf(
@@ -419,7 +422,7 @@ class PullRequestTest {
                         "build(deps): update io.ktor:ktor-client-core to 4.0.0",
                     "Octocat <octocat@example.com> build(deps): update com.squareup.okio:okio to 3.16.0 (#1)",
                 ),
-            actual = repository.commits(MANUAL_MERGE_BRANCH),
+            actual = repository.commits(branch = MANUAL_MERGE_BRANCH),
         )
         assertEquals(
             expected =

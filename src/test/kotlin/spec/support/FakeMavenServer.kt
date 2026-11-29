@@ -4,7 +4,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class FakeMavenServer private constructor() : AutoCloseable {
     private val metadata = ConcurrentHashMap<String, String>()
-    private val server = unstartedServer { it.respond(metadata[it.requestURI.path.removePrefix("/")]) }
+    private val server = unstartedServer { it.respond(body = metadata[it.requestURI.path.removePrefix("/")]) }
 
     val urls: List<String> = listOf("central", "google", "plugins").map { "${server.url}/$it" }
 
@@ -14,7 +14,7 @@ class FakeMavenServer private constructor() : AutoCloseable {
         repository: String = "central",
     ) {
         val (group, name) = coordinates.split(":")
-        put(repository, group, name, versions.toList())
+        put(repository = repository, group = group, name = name, versions = versions.toList())
     }
 
     fun publishPlugin(
@@ -22,7 +22,7 @@ class FakeMavenServer private constructor() : AutoCloseable {
         vararg versions: String,
         repository: String = "plugins",
     ) {
-        put(repository, id, "$id.gradle.plugin", versions.toList())
+        put(repository = repository, group = id, name = "$id.gradle.plugin", versions = versions.toList())
     }
 
     override fun close() {

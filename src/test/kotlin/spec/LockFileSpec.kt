@@ -57,7 +57,7 @@ class LockFileSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -84,12 +84,12 @@ class LockFileSpec {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
-            expected = resolvedLockFile("kotlinUpgradeYarnLock", catalog(ktor = "3.3.0")),
-            actual = repository.file(MANUAL_MERGE_BRANCH, "kotlin-js-store/yarn.lock"),
+            expected = resolvedLockFile(task = "kotlinUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "kotlin-js-store/yarn.lock"),
         )
         assertEquals(
-            expected = resolvedLockFile("kotlinWasmUpgradeYarnLock", catalog(ktor = "3.3.0")),
-            actual = repository.file(MANUAL_MERGE_BRANCH, "kotlin-js-store/wasm/yarn.lock"),
+            expected = resolvedLockFile(task = "kotlinWasmUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "kotlin-js-store/wasm/yarn.lock"),
         )
         assertEquals(
             expected =
@@ -117,7 +117,7 @@ class LockFileSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -144,12 +144,12 @@ class LockFileSpec {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
-            expected = resolvedLockFile("kotlinUpgradePackageLock", catalog(ktor = "3.3.0")),
-            actual = repository.file(MANUAL_MERGE_BRANCH, "kotlin-js-store/package-lock.json"),
+            expected = resolvedLockFile(task = "kotlinUpgradePackageLock", catalog = catalog(ktor = "3.3.0")),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "kotlin-js-store/package-lock.json"),
         )
         assertEquals(
-            expected = resolvedLockFile("kotlinWasmUpgradePackageLock", catalog(ktor = "3.3.0")),
-            actual = repository.file(MANUAL_MERGE_BRANCH, "kotlin-js-store/wasm/package-lock.json"),
+            expected = resolvedLockFile(task = "kotlinWasmUpgradePackageLock", catalog = catalog(ktor = "3.3.0")),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "kotlin-js-store/wasm/package-lock.json"),
         )
         assertEquals(
             expected =
