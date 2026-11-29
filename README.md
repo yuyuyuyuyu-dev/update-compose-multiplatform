@@ -61,7 +61,7 @@ jobs:
 
 In the file, replace:
 
-- `<version>` with the version of this workflow to use, such as `v2`.
+- `<version>` with the version of this workflow to use, such as `v1`.
 - `<PULL_REQUEST_APP_CLIENT_ID>` and `<PULL_REQUEST_APP_PRIVATE_KEY>` with the names of your variable and your secret.
 
 The `contents: read` permission lets the job that updates the lock files check out your repository.
