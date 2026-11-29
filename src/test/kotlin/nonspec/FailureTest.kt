@@ -56,7 +56,7 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -64,7 +64,7 @@ class FailureTest {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -99,7 +99,7 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -129,7 +129,7 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -161,7 +161,7 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -200,7 +200,7 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -234,7 +234,7 @@ class FailureTest {
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         changelogServer.text = changelogNamed("no-stable-release.md")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -264,7 +264,7 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         changelogServer.text = changelogNamed("no-material3.md")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -306,7 +306,7 @@ class FailureTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(

@@ -11,7 +11,7 @@ class FakeRunner : AutoCloseable {
     private var workspaceCount = 0
     val log = StringBuilder()
 
-    fun workspace(): File {
+    fun newWorkspace(): File {
         workspaceCount += 1
         return root.resolve("workspace-$workspaceCount").apply { mkdirs() }
     }

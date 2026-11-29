@@ -79,7 +79,7 @@ class VersionCatalogSpec {
         mavenServer.publish("org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
         mavenServer.publishPlugin("org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
         mavenServer.publishPlugin("com.android.application", "8.13.0", "8.13.1", repository = "google")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -87,7 +87,7 @@ class VersionCatalogSpec {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -149,7 +149,7 @@ class VersionCatalogSpec {
             "2.11.0",
         )
         mavenServer.publish("org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -157,7 +157,7 @@ class VersionCatalogSpec {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -200,7 +200,7 @@ class VersionCatalogSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -208,7 +208,7 @@ class VersionCatalogSpec {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(

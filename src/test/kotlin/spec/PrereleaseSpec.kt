@@ -55,7 +55,7 @@ class PrereleaseSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0-alpha01", "3.3.0-beta01", "3.4.0-alpha01")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -63,7 +63,7 @@ class PrereleaseSpec {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -101,7 +101,7 @@ class PrereleaseSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.2.1", "3.3.0-rc01")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -109,7 +109,7 @@ class PrereleaseSpec {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -147,7 +147,7 @@ class PrereleaseSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.3.0-rc01", "3.3.0", "3.4.0-alpha01")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -155,7 +155,7 @@ class PrereleaseSpec {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(

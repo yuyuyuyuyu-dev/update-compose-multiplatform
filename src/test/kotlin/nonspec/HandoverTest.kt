@@ -57,7 +57,7 @@ class HandoverTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -69,7 +69,7 @@ class HandoverTest {
         // Act
         val updated = update.run()
         repository.add(GitEntry(path = "README.md", body = "An app\n")).commit(message = "Change the project")
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -106,7 +106,7 @@ class HandoverTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -114,7 +114,7 @@ class HandoverTest {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
@@ -155,7 +155,7 @@ class HandoverTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        val updateWorkspace = runner.workspace()
+        val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
@@ -163,7 +163,7 @@ class HandoverTest {
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishWorkspace = runner.workspace()
+        val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publishPaths = runner.paths(workspace = publishWorkspace)
         val publish =
