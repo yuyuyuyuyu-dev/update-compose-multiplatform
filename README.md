@@ -17,13 +17,11 @@ I was maintaining my Compose Multiplatform apps with Dependabot and Renovate, an
 
 On each run, it reads `gradle/libs.versions.toml` of your default branch and:
 
-- Moves Compose Multiplatform to the latest stable release in [its CHANGELOG](https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md), and the libraries that the CHANGELOG pairs with it to the versions listed for that release. They are not updated while Compose Multiplatform stays where it is.
+- Moves Compose Multiplatform to the latest stable release in [its CHANGELOG](https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md), and the libraries that the CHANGELOG pairs with it to the versions listed for that release.
 - Moves every other library and plugin to its latest version in Maven Central, the Google Maven repository or the Gradle Plugin Portal.
 - Keeps a stable version on stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version.
 - Updates the lock files that the project has, whichever dependency was updated: `kotlin-js-store/yarn.lock`, `kotlin-js-store/wasm/yarn.lock`, `kotlin-js-store/package-lock.json` and `kotlin-js-store/wasm/package-lock.json`.
-- Opens a pull request with the changes, or updates the one it opened before, and closes it when it is no longer needed. With auto-merge turned on, the updates that may merge automatically go to a second pull request that has auto-merge enabled.
-
-Versions written as ranges, such as `3.+`, rich versions, such as `{ strictly = "1.0" }`, and libraries without a version are left as they are.
+- Opens a pull request with the changes. With auto-merge turned on, the updates that may merge automatically go to a second pull request that has auto-merge enabled.
 
 ## How to use
 
