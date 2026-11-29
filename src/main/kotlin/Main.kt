@@ -44,13 +44,14 @@ fun main(arguments: Array<String>) {
                     versionSources = versionSources,
                     gitHubEndpoint = gitHubEndpoint,
                     logDestination = System.out,
-                ).run(
-                    token = environment["TOKEN"],
-                    appSlug = environment["APP_SLUG"],
-                    projectDirectoryToUpdate = environment["PROJECT_DIRECTORY_TO_UPDATE"],
-                    autoMerge = environment["AUTO_MERGE"],
-                    autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                 )
+                    .run(
+                        token = environment["TOKEN"],
+                        appSlug = environment["APP_SLUG"],
+                        projectDirectoryToUpdate = environment["PROJECT_DIRECTORY_TO_UPDATE"],
+                        autoMerge = environment["AUTO_MERGE"],
+                        autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
+                    )
             }
 
             "move-major-tag" -> {

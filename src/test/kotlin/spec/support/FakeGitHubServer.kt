@@ -92,9 +92,8 @@ class FakeGitHubServer private constructor() : AutoCloseable {
     private fun listPullRequests(query: String): JsonArray {
         val parameters =
             query
-                .split(
-                    "&",
-                ).associate { decode(it.substringBefore("=")) to decode(it.substringAfter("=")) }
+                .split("&")
+                .associate { decode(it.substringBefore("=")) to decode(it.substringAfter("=")) }
         val matching =
             pullRequests.filter {
                 it.state == parameters["state"] && "octo-org:${it.head}" == parameters["head"] &&

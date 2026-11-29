@@ -55,7 +55,8 @@ class LockFileSpec {
                 GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "kotlin-js-store/wasm/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -110,7 +111,8 @@ class LockFileSpec {
                 GitEntry(path = "kotlin-js-store/package-lock.json", body = "{}\n"),
                 GitEntry(path = "kotlin-js-store/wasm/package-lock.json", body = "{}\n"),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(

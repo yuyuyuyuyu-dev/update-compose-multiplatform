@@ -72,7 +72,8 @@ class VersionCatalogSpec {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         mavenServer.publish("io.coil-kt.coil3:coil-compose", "3.2.0", "3.3.0")
         mavenServer.publish("org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
@@ -135,7 +136,8 @@ class VersionCatalogSpec {
             .add(
                 GitEntry(path = CATALOG, body = everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish(
             "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
             "2.9.6",
@@ -187,7 +189,8 @@ class VersionCatalogSpec {
                 GitEntry(path = "example/$CATALOG", body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "example/kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "example/gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(

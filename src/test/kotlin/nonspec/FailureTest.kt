@@ -53,7 +53,8 @@ class FailureTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -91,7 +92,8 @@ class FailureTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -118,7 +120,8 @@ class FailureTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -147,7 +150,8 @@ class FailureTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -183,7 +187,8 @@ class FailureTest {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(
@@ -213,7 +218,8 @@ class FailureTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         changelogServer.text = changelogNamed("no-stable-release.md")
         val update =
@@ -241,7 +247,8 @@ class FailureTest {
             .add(
                 GitEntry(path = CATALOG, body = everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         changelogServer.text = changelogNamed("no-material3.md")
         val update =
             UpdateJob(
@@ -281,7 +288,8 @@ class FailureTest {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = repository.clone()),

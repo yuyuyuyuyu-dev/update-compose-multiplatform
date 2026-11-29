@@ -67,7 +67,8 @@ class ChangedFilesTest {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
@@ -118,7 +119,8 @@ class ChangedFilesTest {
                 GitEntry(path = "README.md", body = "An app\n"),
                 GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "gradlew", body = gradlew.script + "echo \"Written by gradlew\" > README.md\n", executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -160,7 +162,8 @@ class ChangedFilesTest {
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "kotlin-js-store/wasm/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(

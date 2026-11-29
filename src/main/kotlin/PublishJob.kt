@@ -33,7 +33,8 @@ class PublishJob(
                 GitHub(gitHubEndpoint, token),
                 appSlug,
                 eventField(runnerPaths.event, "repository", "default_branch"),
-            ).publish()
+            )
+                .publish()
         }
 
     private inner class Publication(

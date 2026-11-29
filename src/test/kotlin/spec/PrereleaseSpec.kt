@@ -52,7 +52,8 @@ class PrereleaseSpec {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0-alpha01")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0-alpha01", "3.3.0-beta01", "3.4.0-alpha01")
         val update =
             UpdateJob(
@@ -93,7 +94,8 @@ class PrereleaseSpec {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.2.1", "3.3.0-rc01")
         val update =
             UpdateJob(
@@ -134,7 +136,8 @@ class PrereleaseSpec {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0-rc01")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.3.0-rc01", "3.3.0", "3.4.0-alpha01")
         val update =
             UpdateJob(

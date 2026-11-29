@@ -54,7 +54,8 @@ class VersionChoiceTest {
             .add(
                 GitEntry(path = CATALOG, body = everyLibraryGroup("1.10.1", "1.10.0-alpha06", "1.2.0", "2.9.6", "2.9.2")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
         val update =
             UpdateJob(
@@ -97,7 +98,8 @@ class VersionChoiceTest {
                         ),
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         changelogServer.text = changelogNamed("second-beta.md")
         val update =
             UpdateJob(
@@ -145,7 +147,8 @@ class VersionChoiceTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.5.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -193,7 +196,8 @@ class VersionChoiceTest {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
         mavenServer.publish("io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
         val update =
@@ -236,7 +240,8 @@ class VersionChoiceTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0", okio = "3.15.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(
@@ -298,7 +303,8 @@ class VersionChoiceTest {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         mavenServer.publish("com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
@@ -346,7 +352,8 @@ class VersionChoiceTest {
                         """.trimIndent() + "\n",
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish(
             "com.google.guava:guava",
             "33.0.0-jre",

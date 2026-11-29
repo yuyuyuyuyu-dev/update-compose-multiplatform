@@ -56,7 +56,8 @@ class PullRequestTest {
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0")),
                 GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -89,7 +90,8 @@ class PullRequestTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         GitHub(endpoint = gitHubEndpoint, token = "fake-app-token")
             .createPullRequest(
@@ -140,19 +142,22 @@ class PullRequestTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         UpdateJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
             versionSources = versionSources,
             logDestination = runner.log,
-        ).run()
+        )
+            .run()
         PublishJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(token = "fake-app-token", appSlug = "fake-app")
+        )
+            .run(token = "fake-app-token", appSlug = "fake-app")
         val commits = repository.commits(MANUAL_MERGE_BRANCH)
         val update =
             UpdateJob(
@@ -193,19 +198,22 @@ class PullRequestTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         UpdateJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
             versionSources = versionSources,
             logDestination = runner.log,
-        ).run()
+        )
+            .run()
         PublishJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(token = "fake-app-token", appSlug = "fake-app")
+        )
+            .run(token = "fake-app-token", appSlug = "fake-app")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0")
         val update =
             UpdateJob(
@@ -253,19 +261,22 @@ class PullRequestTest {
             .add(
                 GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            ).commit(message = "Add the project")
+            )
+            .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         UpdateJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
             versionSources = versionSources,
             logDestination = runner.log,
-        ).run()
+        )
+            .run()
         PublishJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(token = "fake-app-token", appSlug = "fake-app")
+        )
+            .run(token = "fake-app-token", appSlug = "fake-app")
         gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge = "squash"
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
         val update =
