@@ -151,7 +151,7 @@ class PullRequestSpec {
         assertEquals(
             expected =
                 """
-                Updates the dependencies in `gradle/libs.versions.toml`. The Update Compose Multiplatform workflow updates this pull request on each run and closes it when it is no longer needed.
+                Updates the dependencies in `gradle/libs.versions.toml`.
 
                 | Dependency | Version | From | To |
                 | --- | --- | --- | --- |

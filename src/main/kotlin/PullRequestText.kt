@@ -15,9 +15,7 @@ fun body(
     lockFiles: LockFiles,
 ): String =
     buildString {
-        append("Updates the dependencies in `$catalog`. ")
-        append("The Update Compose Multiplatform workflow updates this pull request on each run ")
-        appendLine("and closes it when it is no longer needed.")
+        appendLine("Updates the dependencies in `$catalog`.")
         appendLine()
         appendLine("| Dependency | Version | From | To |")
         appendLine("| --- | --- | --- | --- |")
