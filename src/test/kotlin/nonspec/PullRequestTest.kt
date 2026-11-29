@@ -20,6 +20,7 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
 import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PullRequestTest {
@@ -300,7 +301,7 @@ class PullRequestTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = null, actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
+        assertNull(actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(

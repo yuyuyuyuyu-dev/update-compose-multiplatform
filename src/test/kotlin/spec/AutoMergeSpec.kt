@@ -20,6 +20,7 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
 import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AutoMergeSpec {
@@ -125,7 +126,7 @@ class AutoMergeSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = null, actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
+        assertNull(actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(
@@ -177,7 +178,7 @@ class AutoMergeSpec {
         assertEquals(expected = catalog(ktor = "3.2.0", okio = "3.16.0"), actual = repository.file(AUTO_MERGE_BRANCH, CATALOG))
         assertEquals(expected = catalog(ktor = "4.0.0", okio = "3.15.0"), actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG))
         assertEquals(expected = "squash", actual = gitHubServer.pullRequest(AUTO_MERGE_BRANCH).autoMerge)
-        assertEquals(expected = null, actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
+        assertNull(actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge)
         assertEquals(
             expected =
                 Outcome(

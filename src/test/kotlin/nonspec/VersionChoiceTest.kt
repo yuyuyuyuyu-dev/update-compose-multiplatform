@@ -18,6 +18,7 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.everyLibraryGroup
 import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -221,7 +222,7 @@ class VersionChoiceTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertTrue(repository.file(MANUAL_MERGE_BRANCH, CATALOG).contains("ktor = \"3.3.0\""))
+        assertContains(charSequence = repository.file(MANUAL_MERGE_BRANCH, CATALOG), other = "ktor = \"3.3.0\"")
         assertEquals(expected = "build(deps): update ktor to 3.3.0", actual = gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).title)
         assertEquals(
             expected =
@@ -264,12 +265,10 @@ class VersionChoiceTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertTrue(
-            runner.log
-                .lines()
-                .contains(
-                    "::warning::versions.ktor is not updated, because no repository has io.ktor:ktor-client-core.",
-                ),
+        assertContains(
+            iterable = runner.log.lines(),
+            element =
+                "::warning::versions.ktor is not updated, because no repository has io.ktor:ktor-client-core.",
         )
         assertEquals(expected = catalog(ktor = "3.2.0", okio = "3.16.0"), actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG))
         assertEquals(
