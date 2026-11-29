@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 
 class ChangedFilesTest {
     @AutoClose
-    private val repository = SwappableGradlewRepository()
+    private val repository = SwappableGradlewRepository.initBare()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -62,10 +62,14 @@ class ChangedFilesTest {
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -109,10 +113,14 @@ class ChangedFilesTest {
         )
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -147,10 +155,14 @@ class ChangedFilesTest {
         )
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,

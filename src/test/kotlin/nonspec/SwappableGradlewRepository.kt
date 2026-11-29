@@ -5,17 +5,12 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.git
 import java.io.File
 import java.nio.file.Files
 
-class SwappableGradlewRepository : AutoCloseable {
+class SwappableGradlewRepository private constructor() : AutoCloseable {
     private val root: File = Files.createTempDirectory("repository").toFile()
     private val fixture = root.resolve("fixture")
     private val origin: File = root.resolve("origin.git")
     private val gradleLog: File = root.resolve("gradlew.log")
     private lateinit var initialMain: String
-
-    init {
-        git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-        gradleLog.createNewFile()
-    }
 
     fun gradlewThatAlsoWritesReadme(): String = fakeGradlew(gradleLog) + "echo \"Written by gradlew\" > README.md\n"
 
@@ -46,7 +41,7 @@ class SwappableGradlewRepository : AutoCloseable {
         initialMain = git(fixture, "rev-parse", "HEAD")
     }
 
-    fun checkout(): File {
+    fun clone(): File {
         val workspace = root.resolve("workspace-${System.nanoTime()}")
         git(root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", workspace.path)
         return workspace
@@ -70,5 +65,13 @@ class SwappableGradlewRepository : AutoCloseable {
 
     override fun close() {
         root.deleteRecursively()
+    }
+
+    companion object {
+        fun initBare(): SwappableGradlewRepository =
+            SwappableGradlewRepository().apply {
+                git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+                gradleLog.createNewFile()
+            }
     }
 }

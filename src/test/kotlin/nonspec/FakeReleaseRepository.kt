@@ -4,14 +4,13 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.git
 import java.io.File
 import java.nio.file.Files
 
-class FakeReleaseRepository : AutoCloseable {
+class FakeReleaseRepository private constructor() : AutoCloseable {
     private val root: File = Files.createTempDirectory("release-repository").toFile()
     private val origin = root.resolve("origin.git")
     private lateinit var releaseTag: String
 
     fun release(tag: String) {
         releaseTag = tag
-        git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
         val fixture = root.resolve("fixture")
         git(root, "init", "--quiet", "--initial-branch=main", fixture.path)
         commit(fixture, "Earlier release")
@@ -24,7 +23,7 @@ class FakeReleaseRepository : AutoCloseable {
         git(fixture, "push", "--quiet", origin.path, "main", "--tags")
     }
 
-    fun checkout(): File {
+    fun clone(): File {
         val workspace = root.resolve("workspace")
         git(root, "init", "--quiet", "--initial-branch=main", workspace.path)
         git(workspace, "remote", "add", "origin", origin.path)
@@ -37,6 +36,11 @@ class FakeReleaseRepository : AutoCloseable {
 
     override fun close() {
         root.deleteRecursively()
+    }
+
+    companion object {
+        fun initBare(): FakeReleaseRepository =
+            FakeReleaseRepository().apply { git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path) }
     }
 
     private fun commit(

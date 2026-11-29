@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 class PrereleaseSpec {
     @AutoClose
-    private val repository = FakeRepository()
+    private val repository = FakeRepository.initBare()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -46,10 +46,14 @@ class PrereleaseSpec {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.3.0-alpha01")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0-alpha01", "3.3.0-beta01", "3.4.0-alpha01")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -79,10 +83,14 @@ class PrereleaseSpec {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.2.1", "3.3.0-rc01")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -112,10 +120,14 @@ class PrereleaseSpec {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.3.0-rc01")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.3.0-rc01", "3.3.0", "3.4.0-alpha01")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,

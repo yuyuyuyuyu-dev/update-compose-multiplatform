@@ -21,7 +21,7 @@ fun RunnerPaths.editHandover(edit: (String) -> String) {
 }
 
 fun FakeRepository.pushToMain(files: Map<String, String>) {
-    val clone = checkout()
+    val clone = clone()
     files.forEach { (path, content) -> clone.resolve(path).apply { parentFile.mkdirs() }.writeText(content) }
     git(clone, "add", "--all")
     git(

@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 
 class VersionCatalogSpec {
     @AutoClose
-    private val repository = FakeRepository()
+    private val repository = FakeRepository.initBare()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -71,10 +71,14 @@ class VersionCatalogSpec {
         mavenServer.publishPlugin("org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
         mavenServer.publishPlugin("com.android.application", "8.13.0", "8.13.1", repository = "google")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -130,10 +134,14 @@ class VersionCatalogSpec {
         )
         mavenServer.publish("org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -173,10 +181,14 @@ class VersionCatalogSpec {
         )
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,

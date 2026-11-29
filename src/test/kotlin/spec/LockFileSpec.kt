@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 
 class LockFileSpec {
     @AutoClose
-    private val repository = FakeRepository()
+    private val repository = FakeRepository.initBare()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -53,10 +53,14 @@ class LockFileSpec {
         )
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -104,10 +108,14 @@ class LockFileSpec {
         )
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,

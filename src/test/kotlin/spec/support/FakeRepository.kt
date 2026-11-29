@@ -7,18 +7,13 @@ const val MANUAL_MERGE_BRANCH = "chore/update-dependencies"
 const val AUTO_MERGE_BRANCH = "chore/update-dependencies-auto-merge"
 const val CATALOG = "gradle/libs.versions.toml"
 
-class FakeRepository : AutoCloseable {
+class FakeRepository private constructor() : AutoCloseable {
     private val root: File = Files.createTempDirectory("repository").toFile()
     private val fixture = root.resolve("fixture")
     private lateinit var initialMain: String
 
     private val origin: File = root.resolve("origin.git")
     private val gradleLog: File = root.resolve("gradlew.log")
-
-    init {
-        git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-        gradleLog.createNewFile()
-    }
 
     fun commit(
         files: Map<String, String>,
@@ -47,7 +42,7 @@ class FakeRepository : AutoCloseable {
         initialMain = git(fixture, "rev-parse", "HEAD")
     }
 
-    fun checkout(): File {
+    fun clone(): File {
         val workspace = root.resolve("workspace-${System.nanoTime()}")
         git(root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", workspace.path)
         return workspace
@@ -73,6 +68,14 @@ class FakeRepository : AutoCloseable {
 
     override fun close() {
         root.deleteRecursively()
+    }
+
+    companion object {
+        fun initBare(): FakeRepository =
+            FakeRepository().apply {
+                git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+                gradleLog.createNewFile()
+            }
     }
 }
 

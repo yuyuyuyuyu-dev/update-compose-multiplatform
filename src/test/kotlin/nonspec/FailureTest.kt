@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 
 class FailureTest {
     @AutoClose
-    private val repository = FakeRepository()
+    private val repository = FakeRepository.initBare()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -47,10 +47,14 @@ class FailureTest {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(repository.checkout()),
+                runnerPaths = runner.paths(workspace = repository.clone()),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -77,7 +81,11 @@ class FailureTest {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run(autoMerge = "fast-forward", autoMergeUpdateTypes = "minor")
@@ -96,7 +104,11 @@ class FailureTest {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run(autoMerge = "squash", autoMergeUpdateTypes = "minor,prerelease")
@@ -117,7 +129,11 @@ class FailureTest {
         repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run(projectDirectoryToUpdate = "example")
@@ -146,7 +162,11 @@ class FailureTest {
         )
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run()
@@ -169,7 +189,11 @@ class FailureTest {
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         changelogServer.text = changelogNamed("no-stable-release.md")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run()
@@ -190,7 +214,11 @@ class FailureTest {
         )
         changelogServer.text = changelogNamed("no-material3.md")
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run()
@@ -222,7 +250,11 @@ class FailureTest {
             ),
         )
         val update =
-            UpdateJob(runnerPaths = runner.paths(repository.checkout()), versionSources = versionSources, logDestination = runner.log)
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = repository.clone()),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
 
         // Act
         val updated = update.run()
