@@ -7,10 +7,12 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakePullRequest
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
@@ -23,6 +25,9 @@ import kotlin.test.assertTrue
 class PullRequestSpec {
     @AutoClose
     private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -44,7 +49,11 @@ class PullRequestSpec {
     @Test
     fun `should open a pull request`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -100,12 +109,12 @@ class PullRequestSpec {
     @Test
     fun `should describe the updates in the pull request body`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to catalog(compose = "1.10.0", ktor = "3.2.0", okio = "3.15.0"),
-                "kotlin-js-store/yarn.lock" to "Resolved before\n",
-            ),
-        )
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(compose = "1.10.0", ktor = "3.2.0", okio = "3.15.0")),
+                GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
@@ -162,6 +171,6 @@ class PullRequestSpec {
         Outcome(
             changedFiles = repository.changedFiles(),
             gitHubWrites = gitHubServer.writes.toList(),
-            gradleCalls = repository.gradleCalls(),
+            gradleCalls = gradlew.calls(),
         )
 }

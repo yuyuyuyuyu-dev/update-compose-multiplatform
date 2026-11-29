@@ -6,9 +6,11 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
@@ -22,6 +24,9 @@ import kotlin.test.assertTrue
 class VersionChoiceTest {
     @AutoClose
     private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -45,7 +50,11 @@ class VersionChoiceTest {
     @Test
     fun `should leave the paired libraries alone while Compose Multiplatform is not updated`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to everyLibraryGroup("1.10.1", "1.10.0-alpha06", "1.2.0", "2.9.6", "2.9.2")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = everyLibraryGroup("1.10.1", "1.10.0-alpha06", "1.2.0", "2.9.6", "2.9.2")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
         val update =
             UpdateJob(
@@ -74,18 +83,21 @@ class VersionChoiceTest {
     @Test
     fun `should update a Compose Multiplatform prerelease to the latest prerelease of its version`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to
-                    everyLibraryGroup(
-                        "1.11.0-alpha01",
-                        "1.11.0-alpha01",
-                        "1.3.0-alpha01",
-                        "2.10.0-alpha07",
-                        "2.9.1",
-                    ),
-            ),
-        )
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        everyLibraryGroup(
+                            "1.11.0-alpha01",
+                            "1.11.0-alpha01",
+                            "1.3.0-alpha01",
+                            "2.10.0-alpha07",
+                            "2.9.1",
+                        ),
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         changelogServer.text = changelogNamed("second-beta.md")
         val update =
             UpdateJob(
@@ -129,7 +141,11 @@ class VersionChoiceTest {
     @Test
     fun `should keep a version newer than any that the repositories have`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.5.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.5.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -158,23 +174,26 @@ class VersionChoiceTest {
     @Test
     fun `should choose a version that every module sharing the version key has`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to
-                    """
-                    [versions]
-                    composeMultiplatform = "1.10.1"
-                    ktor = "3.2.0"
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        """
+                        [versions]
+                        composeMultiplatform = "1.10.1"
+                        ktor = "3.2.0"
 
-                    [libraries]
-                    ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-                    ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
+                        [libraries]
+                        ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+                        ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 
-                    [plugins]
-                    composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
-                    """.trimIndent() + "\n",
-            ),
-        )
+                        [plugins]
+                        composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+                        """.trimIndent() + "\n",
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
         mavenServer.publish("io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
         val update =
@@ -213,7 +232,11 @@ class VersionChoiceTest {
     @Test
     fun `should leave a dependency alone and warn when no repository has it`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0", okio = "3.15.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0", okio = "3.15.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(
@@ -255,24 +278,27 @@ class VersionChoiceTest {
     @Test
     fun `should leave dynamic, rich and missing versions alone`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to
-                    """
-                    [versions]
-                    composeMultiplatform = "1.10.1"
-                    ktor = "3.+"
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        """
+                        [versions]
+                        composeMultiplatform = "1.10.1"
+                        ktor = "3.+"
 
-                    [libraries]
-                    ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-                    okio = { module = "com.squareup.okio:okio", version = { strictly = "3.15.0" } }
-                    okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem" }
+                        [libraries]
+                        ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+                        okio = { module = "com.squareup.okio:okio", version = { strictly = "3.15.0" } }
+                        okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem" }
 
-                    [plugins]
-                    composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
-                    """.trimIndent() + "\n",
-            ),
-        )
+                        [plugins]
+                        composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+                        """.trimIndent() + "\n",
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         mavenServer.publish("com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
@@ -303,21 +329,24 @@ class VersionChoiceTest {
     @Test
     fun `should keep the flavor of a version`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to
-                    """
-                    [versions]
-                    composeMultiplatform = "1.10.1"
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        """
+                        [versions]
+                        composeMultiplatform = "1.10.1"
 
-                    [libraries]
-                    guava = "com.google.guava:guava:33.0.0-jre"
+                        [libraries]
+                        guava = "com.google.guava:guava:33.0.0-jre"
 
-                    [plugins]
-                    composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
-                    """.trimIndent() + "\n",
-            ),
-        )
+                        [plugins]
+                        composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+                        """.trimIndent() + "\n",
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish(
             "com.google.guava:guava",
             "33.0.0-jre",
@@ -365,6 +394,6 @@ class VersionChoiceTest {
         Outcome(
             changedFiles = repository.changedFiles(),
             gitHubWrites = gitHubServer.writes.toList(),
-            gradleCalls = repository.gradleCalls(),
+            gradleCalls = gradlew.calls(),
         )
 }

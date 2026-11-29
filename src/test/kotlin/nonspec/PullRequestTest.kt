@@ -8,9 +8,11 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
@@ -23,6 +25,9 @@ import kotlin.test.assertTrue
 class PullRequestTest {
     @AutoClose
     private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -46,7 +51,12 @@ class PullRequestTest {
     @Test
     fun `should do nothing when no dependency has an update`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.3.0"), "kotlin-js-store/yarn.lock" to "Resolved before\n"))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0")),
+                GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -75,7 +85,11 @@ class PullRequestTest {
     @Test
     fun `should update the open pull request instead of opening another`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         GitHub(endpoint = gitHubEndpoint, token = "fake-app-token")
             .createPullRequest(
@@ -122,7 +136,11 @@ class PullRequestTest {
     @Test
     fun `should leave the open pull request and its branch alone when they already have the update`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         UpdateJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
@@ -171,7 +189,11 @@ class PullRequestTest {
     @Test
     fun `should close the pull request and delete its branch when no update is left`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         UpdateJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
@@ -227,7 +249,11 @@ class PullRequestTest {
     @Test
     fun `should turn off auto-merge on a pull request without auto-merge when its updates change`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         UpdateJob(
             runnerPaths = runner.paths(workspace = repository.clone()),
@@ -283,6 +309,6 @@ class PullRequestTest {
         Outcome(
             changedFiles = repository.changedFiles(),
             gitHubWrites = gitHubServer.writes.toList(),
-            gradleCalls = repository.gradleCalls(),
+            gradleCalls = gradlew.calls(),
         )
 }

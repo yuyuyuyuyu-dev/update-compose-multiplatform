@@ -7,28 +7,33 @@ const val MANUAL_MERGE_BRANCH = "chore/update-dependencies"
 const val AUTO_MERGE_BRANCH = "chore/update-dependencies-auto-merge"
 const val CATALOG = "gradle/libs.versions.toml"
 
+class GitEntry(
+    val path: String,
+    val body: String,
+    val executable: Boolean = false,
+)
+
 class FakeRepository private constructor() : AutoCloseable {
     private val root: File = Files.createTempDirectory("repository").toFile()
-    private val fixture = root.resolve("fixture")
-    private lateinit var initialMain: String
-
     private val origin: File = root.resolve("origin.git")
-    private val gradleLog: File = root.resolve("gradlew.log")
+    private val staging: File = root.resolve("staging")
+    private var firstCommit: String? = null
 
-    fun commit(
-        files: Map<String, String>,
-        projectDirectory: String = ".",
-    ) {
-        files.forEach { (path, content) -> fixture.resolve(path).apply { parentFile.mkdirs() }.writeText(content) }
-        fixture.resolve(projectDirectory).resolve("gradlew").apply {
-            parentFile.mkdirs()
-            writeText(fakeGradlew(gradleLog))
-            setExecutable(true)
+    fun add(vararg entries: GitEntry): FakeRepository {
+        entries.forEach { entry ->
+            staging.resolve(entry.path).apply {
+                parentFile.mkdirs()
+                writeText(entry.body)
+                setExecutable(entry.executable)
+            }
+            git(staging, "add", "--", entry.path)
         }
-        git(root, "init", "--quiet", "--initial-branch=main", fixture.path)
-        git(fixture, "add", "--all")
+        return this
+    }
+
+    fun commit(message: String) {
         git(
-            fixture,
+            staging,
             "-c",
             "user.name=Octocat",
             "-c",
@@ -36,10 +41,12 @@ class FakeRepository private constructor() : AutoCloseable {
             "commit",
             "--quiet",
             "--message",
-            "Add the project",
+            message,
         )
-        git(fixture, "push", "--quiet", origin.path, "main")
-        initialMain = git(fixture, "rev-parse", "HEAD")
+        git(staging, "push", "--quiet", "origin", "main")
+        if (firstCommit == null) {
+            firstCommit = git(staging, "rev-parse", "HEAD")
+        }
     }
 
     fun clone(): File {
@@ -53,7 +60,7 @@ class FakeRepository private constructor() : AutoCloseable {
         path: String,
     ): String = git(origin, "show", "$branch:$path", trim = false)
 
-    fun commits(branch: String): List<String> = git(origin, "log", "--format=%an <%ae> %s", "$initialMain..$branch").lines()
+    fun commits(branch: String): List<String> = git(origin, "log", "--format=%an <%ae> %s", "$firstCommit..$branch").lines()
 
     fun changedFiles(): Map<String, Set<String>> =
         git(origin, "for-each-ref", "--format=%(refname)")
@@ -61,10 +68,8 @@ class FakeRepository private constructor() : AutoCloseable {
             .filter(String::isNotEmpty)
             .associate { ref ->
                 ref.removePrefix("refs/heads/") to
-                    git(origin, "diff", "--name-only", initialMain, ref).lines().filter(String::isNotEmpty).toSet()
+                    git(origin, "diff", "--name-only", checkNotNull(firstCommit), ref).lines().filter(String::isNotEmpty).toSet()
             }
-
-    fun gradleCalls(): List<String> = gradleLog.readLines()
 
     override fun close() {
         root.deleteRecursively()
@@ -74,15 +79,11 @@ class FakeRepository private constructor() : AutoCloseable {
         fun initBare(): FakeRepository =
             FakeRepository().apply {
                 git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-                gradleLog.createNewFile()
+                git(root, "init", "--quiet", "--initial-branch=main", staging.path)
+                git(staging, "remote", "add", "origin", origin.path)
             }
     }
 }
-
-fun resolvedLockFile(
-    task: String,
-    catalog: String,
-): String = "Resolved by $task for:\n$catalog"
 
 fun git(
     directory: File,
@@ -98,20 +99,3 @@ fun git(
     check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed." }
     return if (trim) output.trim() else output
 }
-
-fun fakeGradlew(log: File): String =
-    """
-    #!/bin/sh
-    set -eu
-    echo "${'$'}*" >> '${log.path}'
-    for task in "${'$'}@"; do
-      case "${'$'}task" in
-        kotlinUpgradeYarnLock) lock=kotlin-js-store/yarn.lock ;;
-        kotlinWasmUpgradeYarnLock) lock=kotlin-js-store/wasm/yarn.lock ;;
-        kotlinUpgradePackageLock) lock=kotlin-js-store/package-lock.json ;;
-        kotlinWasmUpgradePackageLock) lock=kotlin-js-store/wasm/package-lock.json ;;
-        *) echo "The fake gradlew does not support ${'$'}task." >&2; exit 1 ;;
-      esac
-      { echo "Resolved by ${'$'}task for:"; cat gradle/libs.versions.toml; } > "${'$'}lock"
-    done
-    """.trimIndent() + "\n"

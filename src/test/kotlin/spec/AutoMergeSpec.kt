@@ -8,9 +8,11 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.AUTO_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
@@ -23,6 +25,9 @@ import kotlin.test.assertTrue
 class AutoMergeSpec {
     @AutoClose
     private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -44,7 +49,11 @@ class AutoMergeSpec {
     @Test
     fun `should enable auto-merge`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -87,7 +96,11 @@ class AutoMergeSpec {
     @Test
     fun `should enable auto-merge only for the chosen update types`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -124,7 +137,11 @@ class AutoMergeSpec {
     @Test
     fun `should split the updates into a pull request with auto-merge and one without`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0", okio = "3.15.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0", okio = "3.15.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "4.0.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
@@ -177,6 +194,6 @@ class AutoMergeSpec {
         Outcome(
             changedFiles = repository.changedFiles(),
             gitHubWrites = gitHubServer.writes.toList(),
-            gradleCalls = repository.gradleCalls(),
+            gradleCalls = gradlew.calls(),
         )
 }

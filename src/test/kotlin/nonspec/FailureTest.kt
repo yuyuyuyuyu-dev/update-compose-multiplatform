@@ -6,9 +6,11 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
@@ -21,6 +23,9 @@ import kotlin.test.assertTrue
 class FailureTest {
     @AutoClose
     private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -44,7 +49,11 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when no token of the GitHub App is passed`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -78,7 +87,11 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when auto-merge is not a merge method`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -101,7 +114,11 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when auto-merge has no valid update types`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -126,7 +143,11 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when the project directory has no version catalog`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         val update =
             UpdateJob(
@@ -151,15 +172,18 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when the catalog has no Compose Multiplatform`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to
-                    """
-                    [libraries]
-                    okio = "com.squareup.okio:okio:3.15.0"
-                    """.trimIndent() + "\n",
-            ),
-        )
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        """
+                        [libraries]
+                        okio = "com.squareup.okio:okio:3.15.0"
+                        """.trimIndent() + "\n",
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         val update =
             UpdateJob(
@@ -185,7 +209,11 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when the CHANGELOG lists no stable release`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         changelogServer.text = changelogNamed("no-stable-release.md")
         val update =
@@ -209,9 +237,11 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when the CHANGELOG has no version of a paired library`() {
         // Arrange
-        repository.commit(
-            mapOf(CATALOG to everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
-        )
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         changelogServer.text = changelogNamed("no-material3.md")
         val update =
             UpdateJob(
@@ -234,21 +264,24 @@ class FailureTest {
     @Test
     fun `should fail without changing anything when a version key is paired with different versions`() {
         // Arrange
-        repository.commit(
-            mapOf(
-                CATALOG to
-                    """
-                    [versions]
-                    composeMultiplatform = "1.9.0"
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        """
+                        [versions]
+                        composeMultiplatform = "1.9.0"
 
-                    [libraries]
-                    compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatform" }
+                        [libraries]
+                        compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatform" }
 
-                    [plugins]
-                    composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
-                    """.trimIndent() + "\n",
-            ),
-        )
+                        [plugins]
+                        composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+                        """.trimIndent() + "\n",
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = repository.clone()),
@@ -273,6 +306,6 @@ class FailureTest {
         Outcome(
             changedFiles = repository.changedFiles(),
             gitHubWrites = gitHubServer.writes.toList(),
-            gradleCalls = repository.gradleCalls(),
+            gradleCalls = gradlew.calls(),
         )
 }

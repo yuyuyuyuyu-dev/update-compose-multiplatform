@@ -7,9 +7,11 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
@@ -22,6 +24,9 @@ import kotlin.test.assertTrue
 class PrereleaseSpec {
     @AutoClose
     private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
 
     @AutoClose
     private val mavenServer = FakeMavenServer.start()
@@ -43,7 +48,11 @@ class PrereleaseSpec {
     @Test
     fun `should update a prerelease to a later prerelease`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.3.0-alpha01")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0-alpha01")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0-alpha01", "3.3.0-beta01", "3.4.0-alpha01")
         val update =
             UpdateJob(
@@ -80,7 +89,11 @@ class PrereleaseSpec {
     @Test
     fun `should not update a stable release to a prerelease`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.2.0")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.2.1", "3.3.0-rc01")
         val update =
             UpdateJob(
@@ -117,7 +130,11 @@ class PrereleaseSpec {
     @Test
     fun `should update a prerelease to its stable release`() {
         // Arrange
-        repository.commit(mapOf(CATALOG to catalog(ktor = "3.3.0-rc01")))
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0-rc01")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            ).commit(message = "Add the project")
         mavenServer.publish("io.ktor:ktor-client-core", "3.3.0-rc01", "3.3.0", "3.4.0-alpha01")
         val update =
             UpdateJob(
@@ -155,6 +172,6 @@ class PrereleaseSpec {
         Outcome(
             changedFiles = repository.changedFiles(),
             gitHubWrites = gitHubServer.writes.toList(),
-            gradleCalls = repository.gradleCalls(),
+            gradleCalls = gradlew.calls(),
         )
 }
