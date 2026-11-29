@@ -18,7 +18,9 @@ class MoveMajorTagTest {
     fun `should move the major tag to a new release of the same major version`() {
         // Arrange
         repository.release("v1.9.2")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v1.9.2")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -43,7 +45,9 @@ class MoveMajorTagTest {
     fun `should ignore prereleases when it looks for a newer release`() {
         // Arrange
         repository.release("v1.9.1")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v1.9.1")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -68,7 +72,9 @@ class MoveMajorTagTest {
     fun `should treat minor version 10 as newer than minor version 9`() {
         // Arrange
         repository.release("v1.10.0")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v1.10.0")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -93,7 +99,9 @@ class MoveMajorTagTest {
     fun `should create the major tag for the first release of a major version`() {
         // Arrange
         repository.release("v2.0.0")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v2.0.0")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -119,7 +127,9 @@ class MoveMajorTagTest {
     fun `should ignore other major versions when it looks for a newer release`() {
         // Arrange
         repository.release("v0.9.1")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v0.9.1")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -145,7 +155,9 @@ class MoveMajorTagTest {
     fun `should fail without moving any tag when the same major version has a newer release`() {
         // Arrange
         repository.release("v1.8.0")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v1.8.0")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -173,7 +185,9 @@ class MoveMajorTagTest {
     fun `should fail without moving any tag when the release tag is a prerelease version`() {
         // Arrange
         repository.release("v1.10.0-rc.1")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v1.10.0-rc.1")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -201,7 +215,9 @@ class MoveMajorTagTest {
     fun `should fail without moving any tag when the release tag has no v prefix`() {
         // Arrange
         repository.release("1.9.2")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("1.9.2")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 
@@ -229,7 +245,9 @@ class MoveMajorTagTest {
     fun `should fail without moving any tag when the release tag has no patch version`() {
         // Arrange
         repository.release("v1.10")
-        val runnerPaths = runner.paths(workspace = repository.clone())
+        val workspace = runner.workspace()
+        repository.clone(destination = workspace)
+        val runnerPaths = runner.paths(workspace = workspace)
         runnerPaths.release("v1.10")
         val moveMajorTag = MoveMajorTagJob(runnerPaths = runnerPaths)
 

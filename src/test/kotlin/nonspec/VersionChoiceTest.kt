@@ -58,15 +58,19 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", "2.9.6", "2.10.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -102,15 +106,19 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         changelogServer.text = changelogNamed("second-beta.md")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -151,15 +159,19 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -201,15 +213,19 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
         mavenServer.publish("io.ktor:ktor-client-cio", "3.2.0", "3.3.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -244,15 +260,19 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -309,15 +329,19 @@ class VersionChoiceTest {
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
         mavenServer.publish("com.squareup.okio:okio-fakefilesystem", "3.15.0", "3.16.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -363,15 +387,19 @@ class VersionChoiceTest {
             "33.1.0-android",
             "33.2.0-android",
         )
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,

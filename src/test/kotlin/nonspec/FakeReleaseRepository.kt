@@ -23,13 +23,11 @@ class FakeReleaseRepository private constructor() : AutoCloseable {
         git(fixture, "push", "--quiet", origin.path, "main", "--tags")
     }
 
-    fun clone(): File {
-        val workspace = root.resolve("workspace")
-        git(root, "init", "--quiet", "--initial-branch=main", workspace.path)
-        git(workspace, "remote", "add", "origin", origin.path)
-        git(workspace, "fetch", "--quiet", "--depth=1", "origin", "+refs/tags/$releaseTag:refs/tags/$releaseTag")
-        git(workspace, "checkout", "--quiet", "--force", "refs/tags/$releaseTag")
-        return workspace
+    fun clone(destination: File) {
+        git(destination, "init", "--quiet", "--initial-branch=main")
+        git(destination, "remote", "add", "origin", origin.path)
+        git(destination, "fetch", "--quiet", "--depth=1", "origin", "+refs/tags/$releaseTag:refs/tags/$releaseTag")
+        git(destination, "checkout", "--quiet", "--force", "refs/tags/$releaseTag")
     }
 
     fun tags(): List<String> = git(origin, "for-each-ref", "--format=%(refname:short) %(subject)", "refs/tags").lines()

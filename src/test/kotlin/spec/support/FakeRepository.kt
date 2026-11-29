@@ -51,10 +51,8 @@ class FakeRepository private constructor() : AutoCloseable {
         }
     }
 
-    fun clone(): File {
-        val workspace = root.resolve("workspace-${System.nanoTime()}")
-        git(root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", workspace.path)
-        return workspace
+    fun clone(destination: File) {
+        git(root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", destination.path)
     }
 
     fun file(

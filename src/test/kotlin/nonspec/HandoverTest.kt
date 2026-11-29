@@ -57,9 +57,11 @@ class HandoverTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
@@ -67,9 +69,11 @@ class HandoverTest {
         // Act
         val updated = update.run()
         repository.add(GitEntry(path = "README.md", body = "An app\n")).commit(message = "Change the project")
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -102,15 +106,19 @@ class HandoverTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -147,13 +155,17 @@ class HandoverTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
-        val publishPaths = runner.paths(workspace = repository.clone())
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
+        val publishPaths = runner.paths(workspace = publishWorkspace)
         val publish =
             PublishJob(
                 runnerPaths = publishPaths,

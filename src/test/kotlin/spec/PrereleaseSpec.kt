@@ -55,15 +55,19 @@ class PrereleaseSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0-alpha01", "3.3.0-beta01", "3.4.0-alpha01")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -97,15 +101,19 @@ class PrereleaseSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.2.1", "3.3.0-rc01")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -139,15 +147,19 @@ class PrereleaseSpec {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.3.0-rc01", "3.3.0", "3.4.0-alpha01")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,

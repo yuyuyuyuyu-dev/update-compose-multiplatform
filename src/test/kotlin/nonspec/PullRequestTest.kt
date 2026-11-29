@@ -60,15 +60,19 @@ class PullRequestTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -101,15 +105,19 @@ class PullRequestTest {
                 title = "build(deps): update io.ktor:ktor-client-core to 3.2.1",
                 body = "Old body",
             )
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -146,29 +154,37 @@ class PullRequestTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val earlierUpdateWorkspace = runner.workspace()
+        repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
-            runnerPaths = runner.paths(workspace = repository.clone()),
+            runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
             versionSources = versionSources,
             logDestination = runner.log,
         )
             .run()
+        val earlierPublishWorkspace = runner.workspace()
+        repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
-            runnerPaths = runner.paths(workspace = repository.clone()),
+            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
         val commits = repository.commits(MANUAL_MERGE_BRANCH)
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -202,29 +218,37 @@ class PullRequestTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val earlierUpdateWorkspace = runner.workspace()
+        repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
-            runnerPaths = runner.paths(workspace = repository.clone()),
+            runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
             versionSources = versionSources,
             logDestination = runner.log,
         )
             .run()
+        val earlierPublishWorkspace = runner.workspace()
+        repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
-            runnerPaths = runner.paths(workspace = repository.clone()),
+            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -265,14 +289,18 @@ class PullRequestTest {
             )
             .commit(message = "Initial commit")
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        val earlierUpdateWorkspace = runner.workspace()
+        repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
-            runnerPaths = runner.paths(workspace = repository.clone()),
+            runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
             versionSources = versionSources,
             logDestination = runner.log,
         )
             .run()
+        val earlierPublishWorkspace = runner.workspace()
+        repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
-            runnerPaths = runner.paths(workspace = repository.clone()),
+            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
@@ -280,15 +308,19 @@ class PullRequestTest {
             .run(token = "fake-app-token", appSlug = "fake-app")
         gitHubServer.pullRequest(MANUAL_MERGE_BRANCH).autoMerge = "squash"
         mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
+        val updateWorkspace = runner.workspace()
+        repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = updateWorkspace),
                 versionSources = versionSources,
                 logDestination = runner.log,
             )
+        val publishWorkspace = runner.workspace()
+        repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
-                runnerPaths = runner.paths(workspace = repository.clone()),
+                runnerPaths = runner.paths(workspace = publishWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
