@@ -13,7 +13,7 @@ class Version(
 ) : Comparable<Version> {
     private val parts: List<String> = versionParts.findAll(text).map { it.value }.toList()
     private val base: List<BigInteger> = parts.takeWhile(::isNumber).map(::BigInteger)
-    private val flavor: List<String> = parts.filterNot { isNumber(it) || isPrerelease(it) }.map(String::lowercase)
+    private val flavor: List<String> = parts.filterNot { isNumber(part = it) || isPrerelease(part = it) }.map(String::lowercase)
 
     val isStable: Boolean = parts.none(::isPrerelease)
 
@@ -38,12 +38,12 @@ class Version(
         val lengthOrder =
             when {
                 extra == null -> 0
-                (parts.size > other.parts.size) == isNumber(extra) -> 1
+                (parts.size > other.parts.size) == isNumber(part = extra) -> 1
                 else -> -1
             }
         return parts
             .zip(other.parts)
-            .map { (mine, theirs) -> compareParts(mine, theirs) }
+            .map { (mine, theirs) -> compareParts(mine = mine, theirs = theirs) }
             .firstOrNull { it != 0 }
             ?: lengthOrder
     }
@@ -65,9 +65,9 @@ private fun compareParts(
     theirs: String,
 ): Int =
     when {
-        isNumber(mine) && isNumber(theirs) -> BigInteger(mine).compareTo(BigInteger(theirs))
-        isNumber(mine) -> 1
-        isNumber(theirs) -> -1
+        isNumber(part = mine) && isNumber(part = theirs) -> BigInteger(mine).compareTo(BigInteger(theirs))
+        isNumber(part = mine) -> 1
+        isNumber(part = theirs) -> -1
         else -> compareValuesBy(mine, theirs, ::wordRank, String::lowercase)
     }
 
@@ -75,4 +75,4 @@ private fun wordRank(word: String): Int = wordOrder.indexOf(word.lowercase()).le
 
 private fun isNumber(part: String): Boolean = part.first().isDigit()
 
-private fun isPrerelease(part: String): Boolean = !isNumber(part) && part.lowercase() in prereleaseWords
+private fun isPrerelease(part: String): Boolean = !isNumber(part = part) && part.lowercase() in prereleaseWords

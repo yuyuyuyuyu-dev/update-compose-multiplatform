@@ -37,14 +37,14 @@ fun body(
         }
         append("- A stable version moves only to stable versions. ")
         appendLine("A prerelease moves to a later prerelease of the same version, or to a stable version.")
-        lockFiles.command?.let { appendLine(lockFileLine(it, lockFiles.changed)) }
+        lockFiles.command?.let { appendLine(lockFileLine(command = it, changed = lockFiles.changed)) }
     }
 
 private fun lockFileLine(
     command: String,
     changed: List<String>,
 ): String {
-    val files = listed(changed.map { "`$it`" })
+    val files = listed(items = changed.map { "`$it`" })
     return when (changed.size) {
         0 -> "- `$command` changed no lock file."
         1 -> "- The lock file $files was updated with `$command`."

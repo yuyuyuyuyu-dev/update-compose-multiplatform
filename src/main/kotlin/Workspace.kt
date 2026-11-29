@@ -7,11 +7,11 @@ class Workspace(
 ) {
     fun file(path: String): File = root.resolve(path)
 
-    fun git(vararg arguments: String): String = git(arguments.toList())
+    fun git(vararg arguments: String): String = git(arguments = arguments.toList())
 
     fun git(arguments: List<String>): String {
         val command = listOf("git") + arguments
-        val process = process(command, root).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val process = process(command = command, directory = root).redirectError(ProcessBuilder.Redirect.INHERIT).start()
         val output =
             process.inputStream
                 .bufferedReader()
@@ -25,9 +25,9 @@ class Workspace(
         directory: String,
         tasks: List<String>,
     ) {
-        val projectDirectory = file(directory)
+        val projectDirectory = file(path = directory)
         val command = listOf(projectDirectory.resolve("gradlew").absolutePath) + tasks
-        val process = process(command, projectDirectory).inheritIO().start()
+        val process = process(command = command, directory = projectDirectory).inheritIO().start()
         check(process.waitFor() == 0) { "${(listOf("./gradlew") + tasks).joinToString(" ")} failed." }
     }
 

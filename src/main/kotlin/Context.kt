@@ -28,5 +28,5 @@ fun runningJob(job: () -> Unit): Result<Unit> =
                 .orEmpty()
                 .lines()
                 .joinToString("\n") { "::error::$it" }
-        Result.failure(JobFailure(errors))
+        Result.failure(JobFailure(message = errors))
     }

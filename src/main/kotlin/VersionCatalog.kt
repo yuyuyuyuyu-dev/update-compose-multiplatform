@@ -52,10 +52,13 @@ class VersionCatalog(
         check(!document.hasErrors()) { "${file.path} is not valid TOML: ${document.errors().joinToString("; ")}" }
     }
 
-    private val libraries = entries("libraries").map { (alias, value) -> library(alias, value) }
-    private val plugins = entries("plugins").map { (alias, value) -> plugin(alias, value) }
+    private val libraries = entries(table = "libraries").map { (alias, value) -> library(alias = alias, value = value) }
+    private val plugins = entries(table = "plugins").map { (alias, value) -> plugin(alias = alias, value = value) }
 
-    val slots: List<Slot> = keySlots() + inlineSlots("libraries", libraries) + inlineSlots("plugins", plugins)
+    val slots: List<Slot> =
+        keySlots() +
+            inlineSlots(table = "libraries", dependents = libraries) +
+            inlineSlots(table = "plugins", dependents = plugins)
 
     fun set(
         slot: Slot,
@@ -71,11 +74,17 @@ class VersionCatalog(
             (libraries + plugins)
                 .filter { it.ref != null }
                 .groupBy({ it.ref.orEmpty() }, { it.module })
-        return entries("versions").mapNotNull { (key, value) ->
+        return entries(table = "versions").mapNotNull { (key, value) ->
             val modules = modulesByKey[key].orEmpty().distinct()
-            if (value is String && modules.isNotEmpty() && isPlain(value)) {
+            if (value is String && modules.isNotEmpty() && isPlain(version = value)) {
                 val name = modules.singleOrNull()?.coordinates ?: key
-                Slot(listOf("versions", key), "versions.$key", name, Version(value), modules) { it.toString() }
+                Slot(
+                    path = listOf("versions", key),
+                    label = "versions.$key",
+                    name = name,
+                    current = Version(text = value),
+                    modules = modules,
+                ) { it.toString() }
             } else {
                 null
             }
@@ -99,7 +108,13 @@ class VersionCatalog(
                     listOf(table, dependent.alias, "version")
                 }
             val module = dependent.module
-            Slot(path, "$table.${dependent.alias}", module.coordinates, Version(version), listOf(module)) {
+            Slot(
+                path = path,
+                label = "$table.${dependent.alias}",
+                name = module.coordinates,
+                current = Version(text = version),
+                modules = listOf(module),
+            ) {
                 if (value is String) "${value.substringBeforeLast(":")}:$it" else it.toString()
             }
         }
@@ -126,8 +141,14 @@ class VersionCatalog(
         check(
             group != null && name != null && parts.size in 2..MAX_LIBRARY_PARTS,
         ) { "libraries.$alias in ${file.path} cannot be read." }
-        val module = Module("$group:$name", false)
-        return Dependent(alias, value, module, version(value, parts.getOrNull(2) as? String), ref(value))
+        val module = Module(coordinates = "$group:$name", isPlugin = false)
+        return Dependent(
+            alias = alias,
+            value = value,
+            module = module,
+            version = version(value = value, inline = parts.getOrNull(2) as? String),
+            ref = ref(value = value),
+        )
     }
 
     private fun plugin(
@@ -142,7 +163,13 @@ class VersionCatalog(
             }
         val id = parts.getOrNull(0)
         check(id != null && parts.size in 1..2) { "plugins.$alias in ${file.path} cannot be read." }
-        return Dependent(alias, value, Module(id, true), version(value, parts.getOrNull(1)), ref(value))
+        return Dependent(
+            alias = alias,
+            value = value,
+            module = Module(coordinates = id, isPlugin = true),
+            version = version(value = value, inline = parts.getOrNull(1)),
+            ref = ref(value = value),
+        )
     }
 
     private fun version(

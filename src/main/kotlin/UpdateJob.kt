@@ -10,7 +10,7 @@ class UpdateJob(
     private val versionSources: VersionSources,
     private val logDestination: Appendable,
 ) {
-    private val workspace = Workspace(runnerPaths.workspace)
+    private val workspace = Workspace(root = runnerPaths.workspace)
 
     fun run(
         projectDirectoryToUpdate: String? = null,
@@ -18,8 +18,15 @@ class UpdateJob(
         autoMergeUpdateTypes: String? = null,
     ): Result<Unit> =
         runningJob {
-            val settings = Settings(projectDirectoryToUpdate, autoMerge, autoMergeUpdateTypes, workspace)
-            val planner = Planner(settings, versionSources, workspace, logDestination)
+            val settings =
+                Settings(
+                    projectDirectoryToUpdate = projectDirectoryToUpdate,
+                    autoMerge = autoMerge,
+                    autoMergeUpdateTypes = autoMergeUpdateTypes,
+                    workspace = workspace,
+                )
+            val planner =
+                Planner(settings = settings, versionSources = versionSources, workspace = workspace, logDestination = logDestination)
             val baseCommit = workspace.git("rev-parse", "HEAD")
             val branches = planner.branchUpdates().filter { it.units.isNotEmpty() }
             val handover =
@@ -29,7 +36,10 @@ class UpdateJob(
                         "branches",
                         buildJsonObject {
                             branches.forEach { branch ->
-                                put(branch.name, updateBranch(settings, planner, baseCommit, branch))
+                                put(
+                                    branch.name,
+                                    updateBranch(settings = settings, planner = planner, baseCommit = baseCommit, update = branch),
+                                )
                             }
                         },
                     )
@@ -44,12 +54,12 @@ class UpdateJob(
         update: BranchUpdate,
     ): JsonObject {
         workspace.git("checkout", "--quiet", "--force", "--detach", baseCommit)
-        workspace.file(settings.projectPath(CATALOG_PATH)).writeText(planner.catalog(update))
-        val lockFiles = projectLockFiles(settings, workspace)
+        workspace.file(path = settings.projectPath(path = CATALOG_PATH)).writeText(planner.catalog(update = update))
+        val lockFiles = projectLockFiles(settings = settings, workspace = workspace)
         if (lockFiles.isNotEmpty()) {
-            workspace.gradlew(settings.directory, lockFiles.values.toList())
+            workspace.gradlew(directory = settings.directory, tasks = lockFiles.values.toList())
         }
-        val files = listOf(settings.projectPath(CATALOG_PATH)) + lockFiles.keys
-        return buildJsonObject { files.forEach { put(it, workspace.file(it).readText()) } }
+        val files = listOf(settings.projectPath(path = CATALOG_PATH)) + lockFiles.keys
+        return buildJsonObject { files.forEach { put(it, workspace.file(path = it).readText()) } }
     }
 }

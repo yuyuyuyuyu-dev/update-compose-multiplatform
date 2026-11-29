@@ -25,7 +25,7 @@ fun get(url: String): HttpRequest =
         .build()
 
 fun fetch(url: String): String {
-    val response = client.send(get(url), HttpResponse.BodyHandlers.ofString())
+    val response = client.send(get(url = url), HttpResponse.BodyHandlers.ofString())
     check(response.statusCode() == HttpURLConnection.HTTP_OK) { "GET $url answered with HTTP ${response.statusCode()}." }
     return response.body()
 }

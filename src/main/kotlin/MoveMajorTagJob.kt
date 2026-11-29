@@ -5,9 +5,9 @@ private val releaseVersion = Regex("""v\d+\.\d+\.\d+""")
 class MoveMajorTagJob(
     private val runnerPaths: RunnerPaths,
 ) {
-    private val workspace = Workspace(runnerPaths.workspace)
+    private val workspace = Workspace(root = runnerPaths.workspace)
 
-    fun run(): Result<Unit> = runningJob { move(eventField(runnerPaths.event, "release", "tag_name")) }
+    fun run(): Result<Unit> = runningJob { move(releaseTag = eventField(event = runnerPaths.event, "release", "tag_name")) }
 
     private fun move(releaseTag: String) {
         check(releaseVersion.matches(releaseTag)) { "$releaseTag is not a version such as v1.2.3, so no major tag is moved." }

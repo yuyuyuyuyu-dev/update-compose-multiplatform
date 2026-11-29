@@ -42,7 +42,7 @@ class GitHub(
     private val repositoryPath = "/repos/$repository"
 
     fun user(appSlug: String): Pair<String, String> {
-        val user = call("GET", "/users/${encode("$appSlug[bot]")}")
+        val user = call(method = "GET", path = "/users/${encode(text = "$appSlug[bot]")}")
         val login = user.jsonObject["login"]?.jsonPrimitive?.contentOrNull
         val id = user.jsonObject["id"]?.jsonPrimitive?.contentOrNull
         check(login != null && id != null) { "GitHub did not answer who $appSlug[bot] is." }
@@ -54,8 +54,8 @@ class GitHub(
         base: String,
     ): PullRequest? {
         val owner = repository.substringBefore("/")
-        val query = "state=open&head=${encode("$owner:$branch")}&base=${encode(base)}"
-        return call("GET", "$repositoryPath/pulls?$query").jsonArray.firstOrNull()?.let(::pullRequest)
+        val query = "state=open&head=${encode(text = "$owner:$branch")}&base=${encode(text = base)}"
+        return call(method = "GET", path = "$repositoryPath/pulls?$query").jsonArray.firstOrNull()?.let(::pullRequest)
     }
 
     fun createPullRequest(
@@ -71,7 +71,7 @@ class GitHub(
                 put("base", base)
                 put("body", body)
             }
-        return pullRequest(call("POST", "$repositoryPath/pulls", content))
+        return pullRequest(element = call(method = "POST", path = "$repositoryPath/pulls", body = content))
     }
 
     fun editPullRequest(
@@ -84,18 +84,26 @@ class GitHub(
                 put("title", title)
                 put("body", body)
             }
-        call("PATCH", "$repositoryPath/pulls/${pullRequest.number}", content)
+        call(method = "PATCH", path = "$repositoryPath/pulls/${pullRequest.number}", body = content)
     }
 
     fun comment(
         pullRequest: PullRequest,
         body: String,
     ) {
-        call("POST", "$repositoryPath/issues/${pullRequest.number}/comments", buildJsonObject { put("body", body) })
+        call(
+            method = "POST",
+            path = "$repositoryPath/issues/${pullRequest.number}/comments",
+            body = buildJsonObject { put("body", body) },
+        )
     }
 
     fun closePullRequest(pullRequest: PullRequest) {
-        call("PATCH", "$repositoryPath/pulls/${pullRequest.number}", buildJsonObject { put("state", "closed") })
+        call(
+            method = "PATCH",
+            path = "$repositoryPath/pulls/${pullRequest.number}",
+            body = buildJsonObject { put("state", "closed") },
+        )
     }
 
     fun setAutoMerge(
@@ -113,7 +121,7 @@ class GitHub(
                 put("query", "mutation(\$id: ID!) { $mutation { clientMutationId } }")
                 put("variables", buildJsonObject { put("id", pullRequest.nodeId) })
             }
-        val errors = (send("POST", graphqlUrl, content).jsonObject["errors"] as? JsonArray).orEmpty()
+        val errors = (send(method = "POST", url = graphqlUrl, body = content).jsonObject["errors"] as? JsonArray).orEmpty()
         check(errors.isEmpty()) {
             "GitHub refused to ${if (method == null) "disable" else "enable"} auto-merge on ${pullRequest.url}: " +
                 errors.joinToString("; ") {
@@ -129,7 +137,7 @@ class GitHub(
         method: String,
         path: String,
         body: JsonObject? = null,
-    ): JsonElement = send(method, apiUrl.removeSuffix("/") + path, body)
+    ): JsonElement = send(method = method, url = apiUrl.removeSuffix("/") + path, body = body)
 
     private fun send(
         method: String,
@@ -159,16 +167,17 @@ class GitHub(
 private fun pullRequest(element: JsonElement): PullRequest {
     val json = element.jsonObject
     return PullRequest(
-        json
-            .getValue("number")
-            .jsonPrimitive
-            .content
-            .toInt(),
-        json.getValue("node_id").jsonPrimitive.content,
-        json.getValue("html_url").jsonPrimitive.content,
-        json["title"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-        json["body"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-        (json["auto_merge"] as? JsonObject)?.get("merge_method")?.jsonPrimitive?.contentOrNull,
+        number =
+            json
+                .getValue("number")
+                .jsonPrimitive
+                .content
+                .toInt(),
+        nodeId = json.getValue("node_id").jsonPrimitive.content,
+        url = json.getValue("html_url").jsonPrimitive.content,
+        title = json["title"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+        body = json["body"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+        autoMerge = (json["auto_merge"] as? JsonObject)?.get("merge_method")?.jsonPrimitive?.contentOrNull,
     )
 }
 

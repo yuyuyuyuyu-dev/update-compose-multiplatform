@@ -24,7 +24,7 @@ class Components(
                 lines.firstNotNullOfOrNull { gradlePluginRow.find(it) }?.groupValues?.get(1)
             } else {
                 val coordinates = groups.first { it.name == kind }.coordinates
-                libraryRows(lines).firstOrNull { it.coordinates == coordinates }?.version
+                libraryRows(lines = lines).firstOrNull { it.coordinates == coordinates }?.version
             }
         return text?.let(::Version)
             ?: error("The Compose Multiplatform CHANGELOG section for $release has no $kind version that can be read.")
@@ -43,7 +43,7 @@ class Changelog(
     }
 
     fun components(release: Version): Components {
-        val heading = lines.indexOfFirst { headingVersion(it) == release }
+        val heading = lines.indexOfFirst { headingVersion(line = it) == release }
         check(heading >= 0) { "The Compose Multiplatform CHANGELOG has no section for $release." }
         val section = lines.drop(heading + 1).takeWhile { !releaseHeading.matches(it) }
         val components =
@@ -51,12 +51,12 @@ class Changelog(
                 .dropWhile { !componentsHeading.matches(it) }
                 .drop(1)
                 .takeWhile { !secondLevelHeading.matches(it) }
-        return Components(release, components)
+        return Components(release = release, lines = components)
     }
 
     fun libraryGroups(): List<LibraryGroup> =
-        libraryRows(lines)
-            .map { LibraryGroup(it.name, it.coordinates) }
+        libraryRows(lines = lines)
+            .map { LibraryGroup(name = it.name, coordinates = it.coordinates) }
             .distinctBy { it.coordinates }
 
     private fun headingVersion(line: String): Version? =
@@ -76,6 +76,6 @@ private class LibraryRow(
 private fun libraryRows(lines: List<String>): List<LibraryRow> =
     lines.mapNotNull { line ->
         libraryRow.matchEntire(line)?.destructured?.let { (name, coordinates, version) ->
-            LibraryRow(name, coordinates, version)
+            LibraryRow(name = name, coordinates = coordinates, version = version)
         }
     }

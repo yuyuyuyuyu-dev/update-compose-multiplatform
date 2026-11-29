@@ -15,7 +15,7 @@ class Settings(
     autoMergeUpdateTypes: String?,
     workspace: Workspace,
 ) {
-    private val autoMergeUpdateTypes = commaSeparated(autoMergeUpdateTypes)
+    private val autoMergeUpdateTypes = commaSeparated(text = autoMergeUpdateTypes)
 
     val directory: String = projectDirectoryToUpdate.orEmpty().ifEmpty { "." }
     val autoMerge: String = autoMerge.orEmpty().ifEmpty { "disable" }
@@ -34,9 +34,9 @@ class Settings(
                             "such as minor,patch, unless auto-merge is disable.",
                     )
                 }
-                if (!workspace.file(projectPath(CATALOG_PATH)).isFile) {
+                if (!workspace.file(path = projectPath(path = CATALOG_PATH)).isFile) {
                     add(
-                        "${projectPath(CATALOG_PATH)} does not exist. " +
+                        "${projectPath(path = CATALOG_PATH)} does not exist. " +
                             "Pass the directory of the Compose Multiplatform project as project-directory-to-update.",
                     )
                 }

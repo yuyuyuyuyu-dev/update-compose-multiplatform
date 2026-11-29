@@ -12,13 +12,13 @@ class MavenRepositories(
         val responses =
             modules.associateWith { module ->
                 urls.map { url ->
-                    client.sendAsync(get("$url/${module.metadataPath}"), HttpResponse.BodyHandlers.ofString())
+                    client.sendAsync(get(url = "$url/${module.metadataPath}"), HttpResponse.BodyHandlers.ofString())
                 }
             }
         return responses.mapValues { (module, futures) ->
             futures
                 .map { it.join() }
-                .flatMap { response -> versions(module, response) }
+                .flatMap { response -> versions(module = module, response = response) }
                 .toSet()
         }
     }
@@ -29,7 +29,7 @@ class MavenRepositories(
     ): List<Version> =
         when (response.statusCode()) {
             HttpURLConnection.HTTP_OK -> {
-                metadataVersion.findAll(response.body()).map { Version(it.groupValues[1]) }.toList()
+                metadataVersion.findAll(response.body()).map { Version(text = it.groupValues[1]) }.toList()
             }
 
             HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_NOT_FOUND -> {
