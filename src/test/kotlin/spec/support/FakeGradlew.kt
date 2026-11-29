@@ -23,9 +23,10 @@ class FakeGradlew : AutoCloseable {
 
         with log.open("a") as calls:
             calls.write(" ".join(tasks) + "\n")
+        unsupported_tasks = [task for task in tasks if task not in lock_files]
+        if unsupported_tasks:
+            sys.exit(f"The fake gradlew does not support {', '.join(unsupported_tasks)}.")
         for task in tasks:
-            if task not in lock_files:
-                sys.exit(f"The fake gradlew does not support {task}.")
             catalog = Path("$CATALOG").read_text()
             Path(lock_files[task]).write_text(f"Resolved by {task} for:\n{catalog}")
         """.trimIndent() + "\n"
