@@ -5,6 +5,7 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.AUTO_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
@@ -343,6 +344,92 @@ class PullRequestTest {
                             "POST /repos/$REPOSITORY/pulls",
                             "PATCH /repos/$REPOSITORY/pulls/1",
                             "POST /graphql disablePullRequestAutoMerge",
+                        ),
+                ),
+            actual = outcome(),
+        )
+    }
+
+    @Test
+    fun `should rebuild the pull request without auto-merge on the default branch after the one with auto-merge is merged`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0", okio = "3.15.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish("io.ktor:ktor-client-core", "3.2.0", "4.0.0")
+        mavenServer.publish("com.squareup.okio:okio", "3.15.0", "3.16.0")
+        val earlierUpdateWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierUpdateWorkspace)
+        UpdateJob(
+            runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
+            versionSources = versionSources,
+            logDestination = runner.log,
+        )
+            .run(autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
+        val earlierPublishWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierPublishWorkspace)
+        PublishJob(
+            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
+            versionSources = versionSources,
+            gitHubEndpoint = gitHubEndpoint,
+            logDestination = runner.log,
+        )
+            .run(token = "fake-app-token", appSlug = "fake-app", autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
+        repository.squashMerge(branch = AUTO_MERGE_BRANCH, message = "build(deps): update com.squareup.okio:okio to 3.16.0 (#1)")
+        gitHubServer.pullRequest(AUTO_MERGE_BRANCH).state = "closed"
+        val updateWorkspace = runner.newWorkspace()
+        repository.clone(destination = updateWorkspace)
+        val update =
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = updateWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
+        val publishWorkspace = runner.newWorkspace()
+        repository.clone(destination = publishWorkspace)
+        val publish =
+            PublishJob(
+                runnerPaths = runner.paths(workspace = publishWorkspace),
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+
+        // Act
+        val updated = update.run(autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
+        val published =
+            publish.run(
+                token = "fake-app-token",
+                appSlug = "fake-app",
+                autoMerge = "squash",
+                autoMergeUpdateTypes = "minor,patch",
+            )
+
+        // Assert
+        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
+        assertEquals(expected = catalog(ktor = "4.0.0", okio = "3.16.0"), actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG))
+        assertEquals(
+            expected =
+                listOf(
+                    "fake-app[bot] <41898282+fake-app[bot]@users.noreply.github.com> " +
+                        "build(deps): update io.ktor:ktor-client-core to 4.0.0",
+                    "Octocat <octocat@example.com> build(deps): update com.squareup.okio:okio to 3.16.0 (#1)",
+                ),
+            actual = repository.commits(MANUAL_MERGE_BRANCH),
+        )
+        assertEquals(
+            expected =
+                Outcome(
+                    changedFiles = mapOf("main" to setOf(CATALOG), MANUAL_MERGE_BRANCH to setOf(CATALOG)),
+                    gitHubWrites =
+                        listOf(
+                            "POST /repos/$REPOSITORY/pulls",
+                            "POST /graphql enablePullRequestAutoMerge",
+                            "POST /repos/$REPOSITORY/pulls",
                         ),
                 ),
             actual = outcome(),

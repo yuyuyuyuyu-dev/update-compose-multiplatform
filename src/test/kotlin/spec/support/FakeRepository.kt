@@ -51,6 +51,15 @@ class FakeRepository private constructor() : AutoCloseable {
         }
     }
 
+    fun squashMerge(
+        branch: String,
+        message: String,
+    ) {
+        git(staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
+        git(staging, "merge", "--quiet", "--squash", "FETCH_HEAD")
+        commit(message = message)
+    }
+
     fun clone(destination: File) {
         git(root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", destination.path)
     }
