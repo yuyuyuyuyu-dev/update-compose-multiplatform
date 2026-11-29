@@ -138,7 +138,17 @@ class VersionCatalogSpec {
         // Arrange
         repository
             .add(
-                GitEntry(path = CATALOG, body = everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        everyLibraryGroup(
+                            compose = "1.9.0",
+                            material3 = "1.9.0-beta06",
+                            adaptive = "1.2.0-alpha06",
+                            lifecycle = "2.9.6",
+                            navigation = "2.9.0",
+                        ),
+                ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
@@ -175,7 +185,14 @@ class VersionCatalogSpec {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
-            expected = everyLibraryGroup("1.10.1", "1.10.0-alpha06", "1.2.0", "2.10.0-alpha06", "2.9.2"),
+            expected =
+                everyLibraryGroup(
+                    compose = "1.10.1",
+                    material3 = "1.10.0-alpha06",
+                    adaptive = "1.2.0",
+                    lifecycle = "2.10.0-alpha06",
+                    navigation = "2.9.2",
+                ),
             actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG),
         )
         assertEquals(

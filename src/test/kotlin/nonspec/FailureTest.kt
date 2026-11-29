@@ -259,7 +259,17 @@ class FailureTest {
         // Arrange
         repository
             .add(
-                GitEntry(path = CATALOG, body = everyLibraryGroup("1.9.0", "1.9.0-beta06", "1.2.0-alpha06", "2.9.6", "2.9.0")),
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        everyLibraryGroup(
+                            compose = "1.9.0",
+                            material3 = "1.9.0-beta06",
+                            adaptive = "1.2.0-alpha06",
+                            lifecycle = "2.9.6",
+                            navigation = "2.9.0",
+                        ),
+                ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")

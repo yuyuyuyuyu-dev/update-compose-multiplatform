@@ -53,7 +53,17 @@ class VersionChoiceTest {
         // Arrange
         repository
             .add(
-                GitEntry(path = CATALOG, body = everyLibraryGroup("1.10.1", "1.10.0-alpha06", "1.2.0", "2.9.6", "2.9.2")),
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        everyLibraryGroup(
+                            compose = "1.10.1",
+                            material3 = "1.10.0-alpha06",
+                            adaptive = "1.2.0",
+                            lifecycle = "2.9.6",
+                            navigation = "2.9.2",
+                        ),
+                ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
@@ -95,11 +105,11 @@ class VersionChoiceTest {
                     path = CATALOG,
                     body =
                         everyLibraryGroup(
-                            "1.11.0-alpha01",
-                            "1.11.0-alpha01",
-                            "1.3.0-alpha01",
-                            "2.10.0-alpha07",
-                            "2.9.1",
+                            compose = "1.11.0-alpha01",
+                            material3 = "1.11.0-alpha01",
+                            adaptive = "1.3.0-alpha01",
+                            lifecycle = "2.10.0-alpha07",
+                            navigation = "2.9.1",
                         ),
                 ),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
@@ -132,7 +142,14 @@ class VersionChoiceTest {
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
-            expected = everyLibraryGroup("1.11.0-beta02", "1.11.0-beta02", "1.3.0-beta02", "2.11.0-beta02", "2.10.0-beta02"),
+            expected =
+                everyLibraryGroup(
+                    compose = "1.11.0-beta02",
+                    material3 = "1.11.0-beta02",
+                    adaptive = "1.3.0-beta02",
+                    lifecycle = "2.11.0-beta02",
+                    navigation = "2.10.0-beta02",
+                ),
             actual = repository.file(MANUAL_MERGE_BRANCH, CATALOG),
         )
         assertEquals(
