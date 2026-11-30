@@ -10,14 +10,22 @@ import java.io.File
 private val autoMergeMethods = listOf("disable", "squash", "merge", "rebase")
 
 class Settings(
-    projectDirectoryToUpdate: String?,
+    projectDirectoriesToUpdate: String?,
     autoMerge: String?,
     autoMergeUpdateTypes: String?,
     workspace: Workspace,
 ) {
     private val autoMergeUpdateTypes = commaSeparated(text = autoMergeUpdateTypes)
 
-    val directory: String = projectDirectoryToUpdate.orEmpty().ifEmpty { "." }
+    val projects: List<Project> =
+        projectDirectoriesToUpdate
+            .orEmpty()
+            .lines()
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .ifEmpty { listOf(".") }
+            .map { Project(directoryAsPassed = it) }
+            .distinctBy { it.catalogPath }
     val autoMerge: String = autoMerge.orEmpty().ifEmpty { "disable" }
     val enablesAutoMerge: Boolean = this.autoMerge != "disable"
 
@@ -35,10 +43,10 @@ class Settings(
                             "such as minor,patch, unless auto-merge is disable.",
                     )
                 }
-                if (!workspace.file(path = projectPath(path = CATALOG_PATH)).isFile) {
+                projects.filterNot { workspace.file(path = it.catalogPath).isFile }.forEach {
                     add(
-                        "${projectPath(path = CATALOG_PATH)} does not exist. " +
-                            "Pass the directory of the Compose Multiplatform project as project-directory-to-update.",
+                        "${it.catalogPath} does not exist. " +
+                            "Pass the directories of the Compose Multiplatform projects as project-directories-to-update.",
                     )
                 }
             }
@@ -46,12 +54,6 @@ class Settings(
     }
 
     fun autoMerges(type: String): Boolean = enablesAutoMerge && type in autoMergeUpdateTypes
-
-    fun projectPath(path: String): String =
-        File(directory, path)
-            .toPath()
-            .normalize()
-            .toString()
 }
 
 fun eventField(

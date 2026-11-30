@@ -13,14 +13,14 @@ class UpdateJob(
     private val workspace = Workspace(root = runnerPaths.workspace)
 
     fun run(
-        projectDirectoryToUpdate: String? = null,
+        projectDirectoriesToUpdate: String? = null,
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
     ): Result<Unit> =
         runningJob {
             val settings =
                 Settings(
-                    projectDirectoryToUpdate = projectDirectoryToUpdate,
+                    projectDirectoriesToUpdate = projectDirectoriesToUpdate,
                     autoMerge = autoMerge,
                     autoMergeUpdateTypes = autoMergeUpdateTypes,
                     workspace = workspace,
@@ -54,12 +54,17 @@ class UpdateJob(
         update: BranchUpdate,
     ): JsonObject {
         workspace.git("checkout", "--quiet", "--force", "--detach", baseCommit)
-        workspace.file(path = settings.projectPath(path = CATALOG_PATH)).writeText(planner.catalog(update = update))
-        val lockFiles = projectLockFiles(settings = settings, workspace = workspace)
-        if (lockFiles.isNotEmpty()) {
-            workspace.gradlew(directory = settings.directory, tasks = lockFiles.values.toList())
-        }
-        val files = listOf(settings.projectPath(path = CATALOG_PATH)) + lockFiles.keys
+        val catalogs = planner.catalogs(update = update)
+        catalogs.forEach { (path, text) -> workspace.file(path = path).writeText(text) }
+        val lockFiles =
+            settings.projects.flatMap { project ->
+                val tasks = projectLockFiles(project = project, workspace = workspace)
+                if (tasks.isNotEmpty()) {
+                    workspace.gradlew(directory = project.directory, tasks = tasks.values.toList())
+                }
+                tasks.keys
+            }
+        val files = catalogs.keys + lockFiles
         return buildJsonObject { files.forEach { put(it, workspace.file(path = it).readText()) } }
     }
 }

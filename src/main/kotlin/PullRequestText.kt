@@ -10,33 +10,39 @@ fun title(units: List<UpdateUnit>): String {
 }
 
 fun body(
-    catalog: String,
+    catalogs: List<String>,
     units: List<UpdateUnit>,
-    lockFiles: LockFiles,
+    lockFiles: List<LockFiles>,
 ): String =
     buildString {
         if (units.isEmpty()) {
-            appendLine("Updates the lock files. The dependencies in `$catalog` are already up to date.")
+            appendLine("Updates the lock files. The dependencies in ${listed(items = catalogs.map { "`$it`" })} are already up to date.")
             appendLine()
         } else {
-            appendDependencies(catalog = catalog, units = units)
+            appendDependencies(catalogs = catalogs, units = units)
         }
-        lockFiles.command?.let { appendLine(lockFileLine(command = it, changed = lockFiles.changed)) }
+        lockFiles.forEach { appendLine(lockFileLine(lockFiles = it)) }
     }
 
 private fun StringBuilder.appendDependencies(
-    catalog: String,
+    catalogs: List<String>,
     units: List<UpdateUnit>,
 ) {
-    appendLine("Updates the dependencies in `$catalog`.")
-    appendLine()
-    appendLine("| Dependency | Version | From | To |")
-    appendLine("| --- | --- | --- | --- |")
-    units.flatMap { it.changes }.forEach { change ->
-        val dependents = change.slot.modules.joinToString(", ") { "`${it.coordinates}`" }
-        appendLine("| $dependents | `${change.slot.label}` | `${change.slot.current}` | `${change.to}` |")
+    val changes = units.flatMap { it.changes }
+    catalogs.forEach { catalog ->
+        val changesInCatalog = changes.filter { it.catalogPath == catalog }
+        if (changesInCatalog.isNotEmpty()) {
+            appendLine("Updates the dependencies in `$catalog`.")
+            appendLine()
+            appendLine("| Dependency | Version | From | To |")
+            appendLine("| --- | --- | --- | --- |")
+            changesInCatalog.forEach { change ->
+                val dependents = change.slot.modules.joinToString(", ") { "`${it.coordinates}`" }
+                appendLine("| $dependents | `${change.slot.label}` | `${change.slot.current}` | `${change.to}` |")
+            }
+            appendLine()
+        }
     }
-    appendLine()
     if (units.any { it.name == COMPOSE_NAME }) {
         append("- Compose Multiplatform is the latest release in the Compose Multiplatform CHANGELOG ")
         append("that it can move to, and the libraries paired with it are the versions ")
@@ -50,15 +56,13 @@ private fun StringBuilder.appendDependencies(
     appendLine("A prerelease moves to a later prerelease of the same version, or to a stable version.")
 }
 
-private fun lockFileLine(
-    command: String,
-    changed: List<String>,
-): String {
-    val files = listed(items = changed.map { "`$it`" })
-    return when (changed.size) {
-        0 -> "- `$command` changed no lock file."
-        1 -> "- The lock file $files was updated with `$command`."
-        else -> "- The lock files $files were updated with `$command`."
+private fun lockFileLine(lockFiles: LockFiles): String {
+    val command = if (lockFiles.project.isAtRoot) "`${lockFiles.command}`" else "`${lockFiles.command}` in `${lockFiles.project.directory}`"
+    val files = listed(items = lockFiles.changed.map { "`$it`" })
+    return when (lockFiles.changed.size) {
+        0 -> "- $command changed no lock file."
+        1 -> "- The lock file $files was updated with $command."
+        else -> "- The lock files $files were updated with $command."
     }
 }
 

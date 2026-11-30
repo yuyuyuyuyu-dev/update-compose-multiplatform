@@ -236,8 +236,8 @@ class VersionCatalogSpec {
             )
 
         // Act
-        val updated = update.run(projectDirectoryToUpdate = "example")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app", projectDirectoryToUpdate = "example")
+        val updated = update.run(projectDirectoriesToUpdate = "example")
+        val published = publish.run(token = "fake-app-token", appSlug = "fake-app", projectDirectoriesToUpdate = "example")
 
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)

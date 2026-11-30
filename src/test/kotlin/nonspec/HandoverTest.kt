@@ -184,7 +184,7 @@ class HandoverTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertEquals(
-            expected = "::error::The update job did not hand over just the version catalog and the lock files for $MANUAL_MERGE_BRANCH.",
+            expected = "::error::The update job did not hand over just the version catalogs and the lock files for $MANUAL_MERGE_BRANCH.",
             actual = published.exceptionOrNull()?.message,
         )
         assertEquals(

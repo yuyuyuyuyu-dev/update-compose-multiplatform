@@ -171,13 +171,13 @@ class FailureTest {
             )
 
         // Act
-        val updated = update.run(projectDirectoryToUpdate = "example")
+        val updated = update.run(projectDirectoriesToUpdate = "example")
 
         // Assert
         assertEquals(
             expected =
                 "::error::example/gradle/libs.versions.toml does not exist. " +
-                    "Pass the directory of the Compose Multiplatform project as project-directory-to-update.",
+                    "Pass the directories of the Compose Multiplatform projects as project-directories-to-update.",
             actual = updated.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
@@ -331,7 +331,7 @@ class FailureTest {
         // Assert
         assertEquals(
             expected =
-                "::error::Material3 and Compose Multiplatform share versions.composeMultiplatform, " +
+                "::error::Material3 and Compose Multiplatform share versions.composeMultiplatform in $CATALOG, " +
                     "but the Compose Multiplatform CHANGELOG gives them different versions: 1.10.0-alpha06 and 1.10.1.",
             actual = updated.exceptionOrNull()?.message,
         )

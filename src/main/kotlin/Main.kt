@@ -27,7 +27,7 @@ fun main(arguments: Array<String>) {
             "update" -> {
                 UpdateJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out)
                     .run(
-                        projectDirectoryToUpdate = environment["PROJECT_DIRECTORY_TO_UPDATE"],
+                        projectDirectoriesToUpdate = environment["PROJECT_DIRECTORIES_TO_UPDATE"],
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )
@@ -49,7 +49,7 @@ fun main(arguments: Array<String>) {
                     .run(
                         token = environment["TOKEN"],
                         appSlug = environment["APP_SLUG"],
-                        projectDirectoryToUpdate = environment["PROJECT_DIRECTORY_TO_UPDATE"],
+                        projectDirectoriesToUpdate = environment["PROJECT_DIRECTORIES_TO_UPDATE"],
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )
