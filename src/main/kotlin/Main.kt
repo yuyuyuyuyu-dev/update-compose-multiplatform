@@ -22,12 +22,14 @@ fun main(arguments: Array<String>) {
             temp = File(environment.getValue("RUNNER_TEMP")),
             event = File(environment.getValue("GITHUB_EVENT_PATH")),
         )
+    val projectDirectoriesToUpdate =
+        environment["PROJECT_DIRECTORIES_TO_UPDATE"].orEmpty().lines().map(String::trim).filter(String::isNotEmpty)
     val result =
         when (arguments.single()) {
             "update" -> {
                 UpdateJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out)
                     .run(
-                        projectDirectoriesToUpdate = environment["PROJECT_DIRECTORIES_TO_UPDATE"],
+                        projectDirectoriesToUpdate = projectDirectoriesToUpdate,
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )
@@ -49,7 +51,7 @@ fun main(arguments: Array<String>) {
                     .run(
                         token = environment["TOKEN"],
                         appSlug = environment["APP_SLUG"],
-                        projectDirectoriesToUpdate = environment["PROJECT_DIRECTORIES_TO_UPDATE"],
+                        projectDirectoriesToUpdate = projectDirectoriesToUpdate,
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )

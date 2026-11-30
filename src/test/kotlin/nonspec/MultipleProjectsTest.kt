@@ -62,8 +62,8 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
 
         // Act
-        val updated = runUpdateJob(projectDirectoriesToUpdate = ".\nexample\n")
-        val published = runPublishJob(projectDirectoriesToUpdate = ".\nexample\n")
+        val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val published = runPublishJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
@@ -111,8 +111,8 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
 
         // Act
-        val updated = runUpdateJob(projectDirectoriesToUpdate = ".\nexample")
-        val published = runPublishJob(projectDirectoriesToUpdate = ".\nexample")
+        val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val published = runPublishJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
@@ -156,7 +156,7 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
 
         // Act
-        val updated = runUpdateJob(projectDirectoriesToUpdate = ".\nexample")
+        val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
         assertEquals(
@@ -168,7 +168,7 @@ class MultipleProjectsTest {
         assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
     }
 
-    private fun runUpdateJob(projectDirectoriesToUpdate: String): Result<Unit> {
+    private fun runUpdateJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
         val workspace = runner.newWorkspace()
         repository.clone(destination = workspace)
         return UpdateJob(
@@ -178,7 +178,7 @@ class MultipleProjectsTest {
         ).run(projectDirectoriesToUpdate = projectDirectoriesToUpdate)
     }
 
-    private fun runPublishJob(projectDirectoriesToUpdate: String): Result<Unit> {
+    private fun runPublishJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
         val workspace = runner.newWorkspace()
         repository.clone(destination = workspace)
         return PublishJob(

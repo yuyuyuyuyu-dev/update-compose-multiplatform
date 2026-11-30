@@ -171,7 +171,7 @@ class FailureTest {
             )
 
         // Act
-        val updated = update.run(projectDirectoriesToUpdate = "example")
+        val updated = update.run(projectDirectoriesToUpdate = listOf("example"))
 
         // Assert
         assertEquals(

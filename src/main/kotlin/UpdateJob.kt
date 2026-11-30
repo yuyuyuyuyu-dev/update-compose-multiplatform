@@ -13,7 +13,7 @@ class UpdateJob(
     private val workspace = Workspace(root = runnerPaths.workspace)
 
     fun run(
-        projectDirectoriesToUpdate: String? = null,
+        projectDirectoriesToUpdate: List<String> = emptyList(),
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
     ): Result<Unit> =

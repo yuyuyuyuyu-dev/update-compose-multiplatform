@@ -17,7 +17,7 @@ class PublishJob(
     fun run(
         token: String?,
         appSlug: String?,
-        projectDirectoriesToUpdate: String? = null,
+        projectDirectoriesToUpdate: List<String> = emptyList(),
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
     ): Result<Unit> =

@@ -10,7 +10,7 @@ import java.io.File
 private val autoMergeMethods = listOf("disable", "squash", "merge", "rebase")
 
 class Settings(
-    projectDirectoriesToUpdate: String?,
+    projectDirectoriesToUpdate: List<String>,
     autoMerge: String?,
     autoMergeUpdateTypes: String?,
     workspace: Workspace,
@@ -19,10 +19,6 @@ class Settings(
 
     val projects: List<Project> =
         projectDirectoriesToUpdate
-            .orEmpty()
-            .lines()
-            .map(String::trim)
-            .filter(String::isNotEmpty)
             .ifEmpty { listOf(".") }
             .map { Project(directoryAsPassed = it) }
             .distinctBy { it.catalogPath }
