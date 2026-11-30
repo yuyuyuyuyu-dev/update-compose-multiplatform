@@ -28,7 +28,7 @@ class UpdateJob(
             val planner =
                 Planner(settings = settings, versionSources = versionSources, workspace = workspace, logDestination = logDestination)
             val baseCommit = workspace.git("rev-parse", "HEAD")
-            val branches = planner.branchUpdates().filter { it.units.isNotEmpty() }
+            val branches = planner.branchUpdates().filter { it.isPlanned }
             val handover =
                 buildJsonObject {
                     put("base", baseCommit)

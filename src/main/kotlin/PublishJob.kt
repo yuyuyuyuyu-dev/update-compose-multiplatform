@@ -99,7 +99,7 @@ class PublishJob(
             check(wrong.isEmpty()) {
                 "The update job did not hand over just the version catalog and the lock files for ${listed(items = wrong.toList())}."
             }
-            val planned = branches.filter { it.units.isNotEmpty() }
+            val planned = branches.filter { it.isPlanned }
             val matches =
                 files.keys == planned.map { it.name }.toSet() &&
                     planned.all { files.getValue(it.name)[catalogPath] == planner.catalog(update = it) }
@@ -112,7 +112,7 @@ class PublishJob(
             files: Map<String, Map<String, String>>,
         ) {
             val pullRequest = github.openPullRequest(branch = update.name, base = base)
-            if (update.units.isEmpty()) {
+            if (!update.isPlanned) {
                 closePullRequest(branch = update.name, pullRequest = pullRequest)
                 return
             }
@@ -124,6 +124,10 @@ class PublishJob(
                     .git(arguments = listOf("diff", "--name-only", "-z", "--") + lockFiles.keys)
                     .split("\u0000")
                     .filter(String::isNotEmpty)
+            if (update.units.isEmpty() && changed.isEmpty()) {
+                closePullRequest(branch = update.name, pullRequest = pullRequest)
+                return
+            }
             val title = title(units = update.units)
             val command = lockFiles.takeIf { it.isNotEmpty() }?.let(::lockFileCommand)
             val body = body(catalog = catalogPath, units = update.units, lockFiles = LockFiles(command = command, changed = changed))

@@ -33,7 +33,10 @@ class BranchUpdate(
     val name: String,
     val units: List<UpdateUnit>,
     val autoMerge: String?,
-)
+    val lockFilesOnly: Boolean,
+) {
+    val isPlanned: Boolean = units.isNotEmpty() || lockFilesOnly
+}
 
 class Planner(
     private val settings: Settings,
@@ -44,9 +47,20 @@ class Planner(
     fun branchUpdates(): List<BranchUpdate> {
         val units = plan()
         val autoMerged = units.filter { settings.autoMerges(type = it.type) }
+        val lockFilesOnly = units.isEmpty() && projectLockFiles(settings = settings, workspace = workspace).isNotEmpty()
         return listOf(
-            BranchUpdate(name = AUTO_MERGE_BRANCH, units = autoMerged, autoMerge = settings.autoMerge),
-            BranchUpdate(name = MANUAL_MERGE_BRANCH, units = units - autoMerged.toSet(), autoMerge = null),
+            BranchUpdate(
+                name = AUTO_MERGE_BRANCH,
+                units = autoMerged,
+                autoMerge = settings.autoMerge,
+                lockFilesOnly = lockFilesOnly && settings.enablesAutoMerge,
+            ),
+            BranchUpdate(
+                name = MANUAL_MERGE_BRANCH,
+                units = units - autoMerged.toSet(),
+                autoMerge = null,
+                lockFilesOnly = lockFilesOnly && !settings.enablesAutoMerge,
+            ),
         )
     }
 
