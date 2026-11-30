@@ -305,7 +305,7 @@ class VersionChoiceTest {
         assertContains(
             iterable = runner.log.lines(),
             element =
-                "::warning::versions.ktor is not updated, because no repository has io.ktor:ktor-client-core.",
+                "::warning::versions.ktor in $CATALOG is not updated, because no repository has io.ktor:ktor-client-core.",
         )
         assertEquals(
             expected = catalog(ktor = "3.2.0", okio = "3.16.0"),

@@ -9,20 +9,21 @@ private val lockFileTasks =
     )
 
 class LockFiles(
-    val command: String?,
+    val project: Project,
+    val command: String,
     val changed: List<String>,
 )
 
 fun projectLockFiles(
-    settings: Settings,
+    project: Project,
     workspace: Workspace,
 ): Map<String, String> {
     val tracked =
         workspace
-            .git("ls-files", "-z", "--", settings.projectPath(path = "kotlin-js-store"))
+            .git("ls-files", "-z", "--", project.path(path = "kotlin-js-store"))
             .split("\u0000")
             .toSet()
-    return lockFileTasks.mapKeys { settings.projectPath(path = it.key) }.filterKeys { it in tracked }
+    return lockFileTasks.mapKeys { project.path(path = it.key) }.filterKeys { it in tracked }
 }
 
 fun lockFileCommand(lockFiles: Map<String, String>): String = (listOf("./gradlew") + lockFiles.values).joinToString(" ")

@@ -17,7 +17,7 @@ class PublishJob(
     fun run(
         token: String?,
         appSlug: String?,
-        projectDirectoryToUpdate: String? = null,
+        projectDirectoriesToUpdate: List<String> = emptyList(),
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
     ): Result<Unit> =
@@ -28,7 +28,7 @@ class PublishJob(
             }
             val settings =
                 Settings(
-                    projectDirectoryToUpdate = projectDirectoryToUpdate,
+                    projectDirectoriesToUpdate = projectDirectoriesToUpdate,
                     autoMerge = autoMerge,
                     autoMergeUpdateTypes = autoMergeUpdateTypes,
                     workspace = workspace,
@@ -56,7 +56,7 @@ class PublishJob(
         private val appSlug: String,
         private val base: String,
     ) {
-        private val catalogPath = settings.projectPath(path = CATALOG_PATH)
+        private val catalogPaths = settings.projects.map { it.catalogPath }
 
         fun publish() {
             val handover = Json.parseToJsonElement(File(runnerPaths.temp, HANDOVER_FILE).readText()).jsonObject
@@ -94,15 +94,20 @@ class PublishJob(
                 handover.getValue("branches").jsonObject.mapValues { (_, branch) ->
                     branch.jsonObject.mapValues { it.value.jsonPrimitive.content }
                 }
-            val expectedPaths = setOf(catalogPath) + projectLockFiles(settings = settings, workspace = workspace).keys
+            val expectedPaths =
+                catalogPaths.toSet() +
+                    settings.projects.flatMap { projectLockFiles(project = it, workspace = workspace).keys }
             val wrong = files.filterValues { it.keys != expectedPaths }.keys
             check(wrong.isEmpty()) {
-                "The update job did not hand over just the version catalog and the lock files for ${listed(items = wrong.toList())}."
+                "The update job did not hand over just the version catalogs and the lock files for ${listed(items = wrong.toList())}."
             }
             val planned = branches.filter { it.isPlanned }
             val matches =
                 files.keys == planned.map { it.name }.toSet() &&
-                    planned.all { files.getValue(it.name)[catalogPath] == planner.catalog(update = it) }
+                    planned.all { update ->
+                        val handedOver = files.getValue(update.name)
+                        planner.catalogs(update = update).all { (path, text) -> handedOver[path] == text }
+                    }
             return files.takeIf { matches }
         }
 
@@ -118,20 +123,27 @@ class PublishJob(
             }
             workspace.git("checkout", "--quiet", "--force", "--detach", baseCommit)
             files.getValue(update.name).forEach { (path, content) -> workspace.file(path = path).writeText(content) }
-            val lockFiles = projectLockFiles(settings = settings, workspace = workspace)
-            val changed =
-                workspace
-                    .git(arguments = listOf("diff", "--name-only", "-z", "--") + lockFiles.keys)
-                    .split("\u0000")
-                    .filter(String::isNotEmpty)
+            val lockFiles =
+                settings.projects.mapNotNull { project ->
+                    val tasks = projectLockFiles(project = project, workspace = workspace)
+                    if (tasks.isEmpty()) {
+                        null
+                    } else {
+                        LockFiles(
+                            project = project,
+                            command = lockFileCommand(lockFiles = tasks),
+                            changed = changedFiles(paths = tasks.keys),
+                        )
+                    }
+                }
+            val changed = lockFiles.flatMap { it.changed }
             if (update.units.isEmpty() && changed.isEmpty()) {
                 closePullRequest(branch = update.name, pullRequest = pullRequest)
                 return
             }
             val title = title(units = update.units)
-            val command = lockFiles.takeIf { it.isNotEmpty() }?.let(::lockFileCommand)
-            val body = body(catalog = catalogPath, units = update.units, lockFiles = LockFiles(command = command, changed = changed))
-            workspace.git(arguments = listOf("add", "--", catalogPath) + changed)
+            val body = body(catalogs = catalogPaths, units = update.units, lockFiles = lockFiles)
+            workspace.git(arguments = listOf("add", "--") + catalogPaths + changed)
             workspace.git("commit", "--quiet", "--message", title)
             pushBranch(branch = update.name)
             when {
@@ -154,6 +166,12 @@ class PublishJob(
                 }
             }
         }
+
+        private fun changedFiles(paths: Collection<String>): List<String> =
+            workspace
+                .git(arguments = listOf("diff", "--name-only", "-z", "--") + paths)
+                .split("\u0000")
+                .filter(String::isNotEmpty)
 
         private fun closePullRequest(
             branch: String,

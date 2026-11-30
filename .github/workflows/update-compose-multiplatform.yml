@@ -8,7 +8,7 @@ on:
       jdk-version:
         type: string
         default: "21"
-      project-directory-to-update:
+      project-directories-to-update:
         type: string
       auto-merge:
         type: string
@@ -52,7 +52,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Update the dependencies
         env:
-          PROJECT_DIRECTORY_TO_UPDATE: ${{ inputs.project-directory-to-update }}
+          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
         working-directory: .update-compose-multiplatform
@@ -96,7 +96,7 @@ jobs:
           path: ${{ runner.temp }}
       - name: Publish the updates
         env:
-          PROJECT_DIRECTORY_TO_UPDATE: ${{ inputs.project-directory-to-update }}
+          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
           TOKEN: ${{ steps.app-token.outputs.token }}
