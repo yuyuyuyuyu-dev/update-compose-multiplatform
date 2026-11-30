@@ -16,7 +16,6 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANC
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.resolvedLockFile
 import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +46,7 @@ class MultipleProjectsTest {
         GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
-    fun `should update every listed project in one pull request`() {
+    fun `should describe the updates of every listed project in the pull request body`() {
         // Arrange
         repository
             .add(
@@ -69,19 +68,6 @@ class MultipleProjectsTest {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
-        assertEquals(
-            expected = catalog(ktor = "3.3.0", okio = "3.16.0"),
-            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "example/$CATALOG"),
-        )
-        assertEquals(
-            expected = resolvedLockFile(task = "kotlinUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
-            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "kotlin-js-store/yarn.lock"),
-        )
-        assertEquals(
-            expected = resolvedLockFile(task = "kotlinWasmUpgradeYarnLock", catalog = catalog(ktor = "3.3.0", okio = "3.16.0")),
-            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "example/kotlin-js-store/wasm/yarn.lock"),
-        )
         val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
         assertEquals(expected = "build(deps): update io.ktor:ktor-client-core and 1 other dependency", actual = pullRequest.title)
         assertEquals(
@@ -106,20 +92,6 @@ class MultipleProjectsTest {
                 - The lock file `example/kotlin-js-store/wasm/yarn.lock` was updated with `./gradlew kotlinWasmUpgradeYarnLock` in `example`.
                 """.trimIndent() + "\n",
             actual = pullRequest.body,
-        )
-        assertEquals(
-            expected =
-                Outcome(
-                    changedFiles =
-                        mapOf(
-                            "main" to emptySet(),
-                            MANUAL_MERGE_BRANCH to
-                                setOf(CATALOG, "kotlin-js-store/yarn.lock", "example/$CATALOG", "example/kotlin-js-store/wasm/yarn.lock"),
-                        ),
-                    gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
-                    gradleCalls = listOf("kotlinUpgradeYarnLock", "kotlinWasmUpgradeYarnLock"),
-                ),
-            actual = outcome(),
         )
     }
 

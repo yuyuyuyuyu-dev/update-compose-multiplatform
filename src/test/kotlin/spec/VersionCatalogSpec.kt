@@ -206,11 +206,13 @@ class VersionCatalogSpec {
     }
 
     @Test
-    fun `should update a project in a subdirectory`() {
+    fun `should update projects in subdirectories too`() {
         // Arrange
         repository
             .add(
-                GitEntry(path = "README.md", body = "An example\n"),
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
                 GitEntry(path = "example/$CATALOG", body = catalog(ktor = "3.2.0")),
                 GitEntry(path = "example/kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "example/gradlew", body = gradlew.script, executable = true),
@@ -236,13 +238,18 @@ class VersionCatalogSpec {
             )
 
         // Act
-        val updated = update.run(projectDirectoriesToUpdate = "example")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app", projectDirectoriesToUpdate = "example")
+        val updated = update.run(projectDirectoriesToUpdate = ".\nexample")
+        val published = publish.run(token = "fake-app-token", appSlug = "fake-app", projectDirectoriesToUpdate = ".\nexample")
 
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
+        assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
         assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "example/$CATALOG"))
+        assertEquals(
+            expected = resolvedLockFile(task = "kotlinUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "kotlin-js-store/yarn.lock"),
+        )
         assertEquals(
             expected = resolvedLockFile(task = "kotlinUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
             actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = "example/kotlin-js-store/yarn.lock"),
@@ -253,10 +260,11 @@ class VersionCatalogSpec {
                     changedFiles =
                         mapOf(
                             "main" to emptySet(),
-                            MANUAL_MERGE_BRANCH to setOf("example/$CATALOG", "example/kotlin-js-store/yarn.lock"),
+                            MANUAL_MERGE_BRANCH to
+                                setOf(CATALOG, "kotlin-js-store/yarn.lock", "example/$CATALOG", "example/kotlin-js-store/yarn.lock"),
                         ),
                     gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
-                    gradleCalls = listOf("kotlinUpgradeYarnLock"),
+                    gradleCalls = listOf("kotlinUpgradeYarnLock", "kotlinUpgradeYarnLock"),
                 ),
             actual = outcome(),
         )
