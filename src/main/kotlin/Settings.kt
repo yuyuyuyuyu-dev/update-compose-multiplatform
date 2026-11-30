@@ -19,6 +19,7 @@ class Settings(
 
     val directory: String = projectDirectoryToUpdate.orEmpty().ifEmpty { "." }
     val autoMerge: String = autoMerge.orEmpty().ifEmpty { "disable" }
+    val enablesAutoMerge: Boolean = this.autoMerge != "disable"
 
     init {
         val problems =
@@ -26,7 +27,7 @@ class Settings(
                 if (this@Settings.autoMerge !in autoMergeMethods) {
                     add("auto-merge must be disable, squash, merge or rebase.")
                 }
-                if (this@Settings.autoMerge != "disable" &&
+                if (enablesAutoMerge &&
                     !updateTypes.containsAll(this@Settings.autoMergeUpdateTypes.ifEmpty { listOf("") })
                 ) {
                     add(
@@ -44,7 +45,7 @@ class Settings(
         check(problems.isEmpty()) { problems.joinToString("\n") }
     }
 
-    fun autoMerges(type: String): Boolean = autoMerge != "disable" && type in autoMergeUpdateTypes
+    fun autoMerges(type: String): Boolean = enablesAutoMerge && type in autoMergeUpdateTypes
 
     fun projectPath(path: String): String =
         File(directory, path)

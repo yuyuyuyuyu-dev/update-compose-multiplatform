@@ -51,7 +51,7 @@ class LockFileSpec {
         // Arrange
         repository
             .add(
-                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0")),
                 GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "kotlin-js-store/wasm/yarn.lock", body = "Resolved before\n"),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
@@ -97,7 +97,7 @@ class LockFileSpec {
                     changedFiles =
                         mapOf(
                             "main" to emptySet(),
-                            MANUAL_MERGE_BRANCH to setOf(CATALOG, "kotlin-js-store/yarn.lock", "kotlin-js-store/wasm/yarn.lock"),
+                            MANUAL_MERGE_BRANCH to setOf("kotlin-js-store/yarn.lock", "kotlin-js-store/wasm/yarn.lock"),
                         ),
                     gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
                     gradleCalls = listOf("kotlinUpgradeYarnLock kotlinWasmUpgradeYarnLock"),
@@ -111,7 +111,7 @@ class LockFileSpec {
         // Arrange
         repository
             .add(
-                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0")),
                 GitEntry(path = "kotlin-js-store/package-lock.json", body = "{}\n"),
                 GitEntry(path = "kotlin-js-store/wasm/package-lock.json", body = "{}\n"),
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
@@ -158,11 +158,7 @@ class LockFileSpec {
                         mapOf(
                             "main" to emptySet(),
                             MANUAL_MERGE_BRANCH to
-                                setOf(
-                                    CATALOG,
-                                    "kotlin-js-store/package-lock.json",
-                                    "kotlin-js-store/wasm/package-lock.json",
-                                ),
+                                setOf("kotlin-js-store/package-lock.json", "kotlin-js-store/wasm/package-lock.json"),
                         ),
                     gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
                     gradleCalls = listOf("kotlinUpgradePackageLock kotlinWasmUpgradePackageLock"),
