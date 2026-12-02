@@ -50,6 +50,14 @@ jobs:
           java-version: ${{ inputs.jdk-version }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - name: Cache the Gradle dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: update-compose-multiplatform-update-dependencies-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: update-compose-multiplatform-update-dependencies-${{ runner.os }}-
       - name: Update the dependencies
         env:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
@@ -94,6 +102,14 @@ jobs:
         with:
           name: updates
           path: ${{ runner.temp }}
+      - name: Cache the Gradle dependencies of the tool
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: update-compose-multiplatform-publish-updates-${{ runner.os }}-${{ hashFiles('.update-compose-multiplatform/**/*.gradle*', '.update-compose-multiplatform/**/gradle-wrapper.properties', '.update-compose-multiplatform/**/libs.versions.toml') }}
+          restore-keys: update-compose-multiplatform-publish-updates-${{ runner.os }}-
       - name: Publish the updates
         env:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
