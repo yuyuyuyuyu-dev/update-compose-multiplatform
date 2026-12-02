@@ -2,24 +2,33 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 import java.net.HttpURLConnection
 import java.net.http.HttpResponse
+import java.util.concurrent.Executors
 
+private const val MOST_REQUESTS_AT_ONCE = 4
 private val metadataVersion = Regex("""<version>\s*([^<\s]+)\s*</version>""")
 
 class MavenRepositories(
     private val urls: List<String>,
 ) {
     fun versions(modules: List<Module>): Map<Module, Set<Version>> {
-        val responses =
-            modules.associateWith { module ->
-                urls.map { url ->
-                    client.sendAsync(get(url = "$url/${module.metadataPath}"), HttpResponse.BodyHandlers.ofString())
+        val requestSenders = Executors.newFixedThreadPool(MOST_REQUESTS_AT_ONCE)
+        try {
+            val responses =
+                modules.associateWith { module ->
+                    urls.map { url ->
+                        requestSenders.submit<HttpResponse<String>> {
+                            sendRetryingWhenThrottled(request = get(url = "$url/${module.metadataPath}"))
+                        }
+                    }
                 }
+            return responses.mapValues { (module, futures) ->
+                futures
+                    .map { it.get() }
+                    .flatMap { response -> versions(module = module, response = response) }
+                    .toSet()
             }
-        return responses.mapValues { (module, futures) ->
-            futures
-                .map { it.join() }
-                .flatMap { response -> versions(module = module, response = response) }
-                .toSet()
+        } finally {
+            requestSenders.shutdownNow()
         }
     }
 
