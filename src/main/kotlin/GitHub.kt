@@ -156,7 +156,7 @@ class GitHub(
                 .header("User-Agent", "update-compose-multiplatform")
                 .method(method, publisher)
                 .build()
-        val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+        val response = sendRetryingWhenThrottled(request = request)
         check(response.statusCode() in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE) {
             "$method $url answered with HTTP ${response.statusCode()}: ${response.body()}"
         }

@@ -1,0 +1,197 @@
+package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
+
+import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.Outcome
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.REPOSITORY
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
+import org.junit.jupiter.api.AutoClose
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ThrottlingTest {
+    @AutoClose
+    private val repository = FakeRepository.initBare()
+
+    @AutoClose
+    private val gradlew = FakeGradlew()
+
+    @AutoClose
+    private val mavenServer = FakeMavenServer.start()
+
+    @AutoClose
+    private val changelogServer = FakeChangelogServer.start()
+
+    @AutoClose
+    private val gitHubServer = FakeGitHubServer.start()
+
+    @AutoClose
+    private val runner = FakeRunner()
+
+    @Test
+    fun `should update the catalog and open a pull request when every server refuses the first requests as too many`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = 1).use { mavenProxy ->
+            ThrottlingProxy.start(targetUrl = changelogServer.url, refusalsOfEachRequest = 1).use { changelogProxy ->
+                ThrottlingProxy.start(targetUrl = gitHubServer.apiUrl, refusalsOfEachRequest = 1).use { gitHubProxy ->
+                    val versionSources =
+                        VersionSources(
+                            changelogUrl = changelogProxy.proxied(url = changelogServer.url),
+                            mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
+                        )
+                    val updateWorkspace = runner.newWorkspace()
+                    repository.clone(destination = updateWorkspace)
+                    val update =
+                        UpdateJob(
+                            runnerPaths = runner.paths(workspace = updateWorkspace),
+                            versionSources = versionSources,
+                            logDestination = runner.log,
+                        )
+                    val publishWorkspace = runner.newWorkspace()
+                    repository.clone(destination = publishWorkspace)
+                    val publish =
+                        PublishJob(
+                            runnerPaths = runner.paths(workspace = publishWorkspace),
+                            versionSources = versionSources,
+                            gitHubEndpoint =
+                                GitHubEndpoint(
+                                    apiUrl = gitHubProxy.proxied(url = gitHubServer.apiUrl),
+                                    graphqlUrl = gitHubProxy.proxied(url = gitHubServer.graphqlUrl),
+                                    repository = REPOSITORY,
+                                ),
+                            logDestination = runner.log,
+                        )
+
+                    // Act
+                    val updated = update.run()
+                    val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+
+                    // Assert
+                    assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+                    assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
+                    assertEquals(
+                        expected = catalog(ktor = "3.3.0"),
+                        actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
+                    )
+                    assertEquals(
+                        expected =
+                            Outcome(
+                                changedFiles = mapOf("main" to emptySet(), MANUAL_MERGE_BRANCH to setOf(CATALOG)),
+                                gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
+                            ),
+                        actual = outcome(),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `should send no more than four requests at once to the Maven repositories`() {
+        // Arrange
+        val libraries = (1..10).map { "com.example:library$it" }
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        buildString {
+                            appendLine("[libraries]")
+                            libraries.forEachIndexed { index, coordinates -> appendLine("library$index = \"$coordinates:1.0.0\"") }
+                            appendLine()
+                            appendLine("[plugins]")
+                            appendLine("composeMultiplatform = \"org.jetbrains.compose:1.10.1\"")
+                        },
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        libraries.forEach { mavenServer.publish(coordinates = it, "1.0.0") }
+        ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = 0).use { mavenProxy ->
+            val updateWorkspace = runner.newWorkspace()
+            repository.clone(destination = updateWorkspace)
+            val update =
+                UpdateJob(
+                    runnerPaths = runner.paths(workspace = updateWorkspace),
+                    versionSources =
+                        VersionSources(
+                            changelogUrl = changelogServer.url,
+                            mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
+                        ),
+                    logDestination = runner.log,
+                )
+
+            // Act
+            val updated = update.run()
+
+            // Assert
+            assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+            assertEquals(expected = 4, actual = mavenProxy.mostRequestsAtOnce)
+        }
+    }
+
+    @Test
+    fun `should fail after five attempts when a Maven repository keeps refusing requests as too many`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = Int.MAX_VALUE).use { mavenProxy ->
+            val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
+            val updateWorkspace = runner.newWorkspace()
+            repository.clone(destination = updateWorkspace)
+            val update =
+                UpdateJob(
+                    runnerPaths = runner.paths(workspace = updateWorkspace),
+                    versionSources =
+                        VersionSources(
+                            changelogUrl = changelogServer.url,
+                            mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
+                        ),
+                    logDestination = runner.log,
+                )
+
+            // Act
+            val updated = update.run()
+
+            // Assert
+            assertEquals(
+                expected =
+                    "::error::GET ${mavenProxy.proxied(url = metadataUrl)} for io.ktor:ktor-client-core answered with HTTP 429.",
+                actual = updated.exceptionOrNull()?.message,
+            )
+            assertEquals(expected = 5, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
+            assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
+        }
+    }
+
+    private fun outcome(): Outcome =
+        Outcome(
+            changedFiles = repository.changedFiles(),
+            gitHubWrites = gitHubServer.writes.toList(),
+            gradleCalls = gradlew.calls(),
+        )
+}
