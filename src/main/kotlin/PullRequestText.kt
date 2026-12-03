@@ -12,6 +12,7 @@ fun title(units: List<UpdateUnit>): String {
 fun body(
     catalogs: List<String>,
     units: List<UpdateUnit>,
+    releaseUrls: Map<Change, String>,
     lockFiles: List<LockFiles>,
 ): String =
     buildString {
@@ -19,7 +20,7 @@ fun body(
             appendLine("Updates the lock files. The dependencies in ${listed(items = catalogs.map { "`$it`" })} are already up to date.")
             appendLine()
         } else {
-            appendDependencies(catalogs = catalogs, units = units)
+            appendDependencies(catalogs = catalogs, units = units, releaseUrls = releaseUrls)
         }
         lockFiles.forEach { appendLine(lockFileLine(lockFiles = it)) }
     }
@@ -27,6 +28,7 @@ fun body(
 private fun StringBuilder.appendDependencies(
     catalogs: List<String>,
     units: List<UpdateUnit>,
+    releaseUrls: Map<Change, String>,
 ) {
     val changes = units.flatMap { it.changes }
     catalogs.forEach { catalog ->
@@ -36,10 +38,7 @@ private fun StringBuilder.appendDependencies(
             appendLine()
             appendLine("| Dependency | Version | From | To |")
             appendLine("| --- | --- | --- | --- |")
-            changesInCatalog.forEach { change ->
-                val dependents = change.slot.modules.joinToString(", ") { "`${it.coordinates}`" }
-                appendLine("| $dependents | `${change.slot.label}` | `${change.slot.current}` | `${change.to}` |")
-            }
+            changesInCatalog.forEach { appendLine(row(change = it, releaseUrl = releaseUrls[it])) }
             appendLine()
         }
     }
@@ -54,6 +53,15 @@ private fun StringBuilder.appendDependencies(
     }
     append("- A stable version moves only to stable versions. ")
     appendLine("A prerelease moves to a later prerelease of the same version, or to a stable version.")
+}
+
+private fun row(
+    change: Change,
+    releaseUrl: String?,
+): String {
+    val dependents = change.slot.modules.joinToString(", ") { "`${it.coordinates}`" }
+    val to = releaseUrl?.let { "[`${change.to}`]($it)" } ?: "`${change.to}`"
+    return "| $dependents | `${change.slot.label}` | `${change.slot.current}` | $to |"
 }
 
 private fun lockFileLine(lockFiles: LockFiles): String {

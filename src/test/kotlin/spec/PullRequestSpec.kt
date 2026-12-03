@@ -112,7 +112,7 @@ class PullRequestSpec {
     }
 
     @Test
-    fun `should describe the updates in the pull request body`() {
+    fun `should describe the updates and link their GitHub releases in the pull request body`() {
         // Arrange
         repository
             .add(
@@ -123,6 +123,29 @@ class PullRequestSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publishPluginMarker(
+            id = "org.jetbrains.compose",
+            version = "1.10.1",
+            implementation = "org.jetbrains.compose:compose-gradle-plugin",
+        )
+        mavenServer.publishSourceUrl(
+            coordinates = "org.jetbrains.compose:compose-gradle-plugin",
+            version = "1.10.1",
+            sourceUrl = "https://github.com/JetBrains/compose-multiplatform",
+        )
+        mavenServer.publishSourceUrl(
+            coordinates = "io.ktor:ktor-client-core",
+            version = "3.3.0",
+            sourceUrl = "https://github.com/ktorio/ktor.git",
+        )
+        mavenServer.publishSourceUrl(
+            coordinates = "com.squareup.okio:okio",
+            version = "3.16.0",
+            sourceUrl = "https://github.com/square/okio/",
+        )
+        gitHubServer.publishRelease(repository = "JetBrains/compose-multiplatform", tag = "v1.10.1")
+        gitHubServer.publishRelease(repository = "ktorio/ktor", tag = "3.3.0")
+        gitHubServer.publishRelease(repository = "square/okio", tag = "parent-3.16.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -155,8 +178,8 @@ class PullRequestSpec {
 
                 | Dependency | Version | From | To |
                 | --- | --- | --- | --- |
-                | `org.jetbrains.compose` | `versions.composeMultiplatform` | `1.10.0` | `1.10.1` |
-                | `io.ktor:ktor-client-core` | `versions.ktor` | `3.2.0` | `3.3.0` |
+                | `org.jetbrains.compose` | `versions.composeMultiplatform` | `1.10.0` | [`1.10.1`](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.10.1) |
+                | `io.ktor:ktor-client-core` | `versions.ktor` | `3.2.0` | [`3.3.0`](https://github.com/ktorio/ktor/releases/tag/3.3.0) |
                 | `com.squareup.okio:okio` | `libraries.okio` | `3.15.0` | `3.16.0` |
 
                 - Compose Multiplatform is the latest release in the Compose Multiplatform CHANGELOG that it can move to, and the libraries paired with it are the versions that the CHANGELOG lists for that release.

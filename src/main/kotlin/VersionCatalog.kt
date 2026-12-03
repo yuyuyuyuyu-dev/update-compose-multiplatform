@@ -13,13 +13,13 @@ class Module(
     val coordinates: String,
     val isPlugin: Boolean,
 ) {
-    val metadataPath: String =
-        if (isPlugin) {
-            "${coordinates.replace('.', '/')}/$coordinates.gradle.plugin/maven-metadata.xml"
-        } else {
-            val (group, name) = coordinates.split(":")
-            "${group.replace('.', '/')}/$name/maven-metadata.xml"
-        }
+    private val group: String = if (isPlugin) coordinates else coordinates.substringBefore(":")
+    private val artifactId: String = if (isPlugin) "$coordinates.gradle.plugin" else coordinates.substringAfter(":")
+    private val directory: String = "${group.replace('.', '/')}/$artifactId"
+
+    val metadataPath: String = "$directory/maven-metadata.xml"
+
+    fun pomPath(version: Version): String = "$directory/$version/$artifactId-$version.pom"
 
     override fun equals(other: Any?): Boolean = other is Module && other.coordinates == coordinates && other.isPlugin == isPlugin
 

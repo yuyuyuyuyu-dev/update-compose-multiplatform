@@ -25,6 +25,53 @@ class FakeMavenServer private constructor() : AutoCloseable {
         put(repository = repository, group = id, name = "$id.gradle.plugin", versions = versions.toList())
     }
 
+    fun publishSourceUrl(
+        coordinates: String,
+        version: String,
+        sourceUrl: String,
+        repository: String = "central",
+    ) {
+        val (group, name) = coordinates.split(":")
+        metadata[pomPath(repository = repository, group = group, name = name, version = version)] =
+            buildString {
+                appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
+                appendLine("<project>")
+                appendLine("  <groupId>$group</groupId>")
+                appendLine("  <artifactId>$name</artifactId>")
+                appendLine("  <version>$version</version>")
+                appendLine("  <url>https://example.com/$name</url>")
+                appendLine("  <scm>")
+                appendLine("    <url>$sourceUrl</url>")
+                appendLine("  </scm>")
+                appendLine("</project>")
+            }
+    }
+
+    fun publishPluginMarker(
+        id: String,
+        version: String,
+        implementation: String,
+        repository: String = "plugins",
+    ) {
+        val (implementationGroup, implementationName) = implementation.split(":")
+        metadata[pomPath(repository = repository, group = id, name = "$id.gradle.plugin", version = version)] =
+            buildString {
+                appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
+                appendLine("<project>")
+                appendLine("  <groupId>$id</groupId>")
+                appendLine("  <artifactId>$id.gradle.plugin</artifactId>")
+                appendLine("  <version>$version</version>")
+                appendLine("  <dependencies>")
+                appendLine("    <dependency>")
+                appendLine("      <groupId>$implementationGroup</groupId>")
+                appendLine("      <artifactId>$implementationName</artifactId>")
+                appendLine("      <version>$version</version>")
+                appendLine("    </dependency>")
+                appendLine("  </dependencies>")
+                appendLine("</project>")
+            }
+    }
+
     override fun close() {
         server.stop(0)
     }
@@ -53,4 +100,11 @@ class FakeMavenServer private constructor() : AutoCloseable {
                 appendLine("</metadata>")
             }
     }
+
+    private fun pomPath(
+        repository: String,
+        group: String,
+        name: String,
+        version: String,
+    ): String = "$repository/${group.replace('.', '/')}/$name/$version/$name-$version.pom"
 }
