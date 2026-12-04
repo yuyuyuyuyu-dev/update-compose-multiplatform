@@ -63,7 +63,7 @@ class FakeMavenServer private constructor() : AutoCloseable {
     }
 
     @Synchronized
-    fun withdraw(
+    fun unpublish(
         coordinates: String,
         version: String,
         repository: String = "central",

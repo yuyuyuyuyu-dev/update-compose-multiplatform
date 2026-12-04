@@ -344,7 +344,7 @@ class PullRequestTest {
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
-        mavenServer.withdraw(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        mavenServer.unpublish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
