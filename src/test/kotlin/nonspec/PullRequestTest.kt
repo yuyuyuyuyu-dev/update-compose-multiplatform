@@ -64,7 +64,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -104,7 +105,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -153,7 +155,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -200,7 +203,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         GitHub(endpoint = gitHubEndpoint, token = "fake-app-token")
             .createPullRequest(
                 branch = MANUAL_MERGE_BRANCH,
@@ -256,7 +260,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -320,7 +325,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -338,7 +344,7 @@ class PullRequestTest {
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0")
+        mavenServer.withdraw(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -391,7 +397,8 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
@@ -410,7 +417,7 @@ class PullRequestTest {
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
         gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge = "squash"
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0", "3.4.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -461,8 +468,10 @@ class PullRequestTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "4.0.0")
-        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "4.0.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(

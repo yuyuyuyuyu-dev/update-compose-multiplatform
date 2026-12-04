@@ -74,11 +74,34 @@ class VersionCatalogSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
-        mavenServer.publish(coordinates = "io.coil-kt.coil3:coil-compose", "3.2.0", "3.3.0")
-        mavenServer.publish(coordinates = "org.jetbrains.kotlin:kotlin-test", "2.3.0", "2.3.20")
-        mavenServer.publishPlugin(id = "org.jetbrains.kotlin.multiplatform", "2.3.0", "2.3.20")
-        mavenServer.publishPlugin(id = "com.android.application", "8.13.0", "8.13.1", repository = "google")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
+        mavenServer.publish(coordinates = "io.coil-kt.coil3:coil-compose", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.coil-kt.coil3:coil-compose", version = "3.3.0")
+        mavenServer.publish(coordinates = "org.jetbrains.kotlin:kotlin-test", version = "2.3.0")
+        mavenServer.publish(coordinates = "org.jetbrains.kotlin:kotlin-test", version = "2.3.20")
+        mavenServer.publishPlugin(
+            id = "org.jetbrains.kotlin.multiplatform",
+            version = "2.3.0",
+            implementation = "org.jetbrains.kotlin:kotlin-gradle-plugin",
+        )
+        mavenServer.publishPlugin(
+            id = "org.jetbrains.kotlin.multiplatform",
+            version = "2.3.20",
+            implementation = "org.jetbrains.kotlin:kotlin-gradle-plugin",
+        )
+        mavenServer.publishPlugin(
+            id = "com.android.application",
+            version = "8.13.0",
+            implementation = "com.android.tools.build:gradle",
+            repository = "google",
+        )
+        mavenServer.publishPlugin(
+            id = "com.android.application",
+            version = "8.13.1",
+            implementation = "com.android.tools.build:gradle",
+            repository = "google",
+        )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -152,13 +175,12 @@ class VersionCatalogSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(
-            coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
-            "2.9.6",
-            "2.10.0",
-            "2.11.0",
-        )
-        mavenServer.publish(coordinates = "org.jetbrains.androidx.navigation:navigation-compose", "2.9.0", "2.9.2", "2.10.0")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.9.6")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.10.0")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.11.0")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.navigation:navigation-compose", version = "2.9.0")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.navigation:navigation-compose", version = "2.9.2")
+        mavenServer.publish(coordinates = "org.jetbrains.androidx.navigation:navigation-compose", version = "2.10.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -218,7 +240,8 @@ class VersionCatalogSpec {
                 GitEntry(path = "example/gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =

@@ -55,7 +55,8 @@ class PullRequestSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -121,27 +122,23 @@ class PullRequestSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
-        mavenServer.publish(coordinates = "com.squareup.okio:okio", "3.15.0", "3.16.0")
-        mavenServer.publishPluginMarker(
-            id = "org.jetbrains.compose",
-            version = "1.10.1",
-            implementation = "org.jetbrains.compose:compose-gradle-plugin",
-        )
-        mavenServer.publishSourceUrl(
-            coordinates = "org.jetbrains.compose:compose-gradle-plugin",
-            version = "1.10.1",
-            sourceUrl = "https://github.com/JetBrains/compose-multiplatform",
-        )
-        mavenServer.publishSourceUrl(
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(
             coordinates = "io.ktor:ktor-client-core",
             version = "3.3.0",
             sourceUrl = "https://github.com/ktorio/ktor.git",
         )
-        mavenServer.publishSourceUrl(
+        mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
+        mavenServer.publish(
             coordinates = "com.squareup.okio:okio",
             version = "3.16.0",
             sourceUrl = "https://github.com/square/okio/",
+        )
+        mavenServer.publishPlugin(
+            id = "org.jetbrains.compose",
+            version = "1.10.1",
+            implementation = "org.jetbrains.compose:compose-gradle-plugin",
+            sourceUrl = "https://github.com/JetBrains/compose-multiplatform",
         )
         gitHubServer.publishRelease(repository = "JetBrains/compose-multiplatform", tag = "v1.10.1")
         gitHubServer.publishRelease(repository = "ktorio/ktor", tag = "3.3.0")

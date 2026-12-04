@@ -3,36 +3,20 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support
 import java.util.concurrent.ConcurrentHashMap
 
 class FakeMavenServer private constructor() : AutoCloseable {
-    private val metadata = ConcurrentHashMap<String, String>()
-    private val server = unstartedServer { it.respond(body = metadata[it.requestURI.path.removePrefix("/")]) }
+    private val files = ConcurrentHashMap<String, String>()
+    private val releasedVersions = mutableMapOf<String, MutableList<String>>()
+    private val server = unstartedServer { it.respond(body = files[it.requestURI.path.removePrefix("/")]) }
 
     val urls: List<String> = listOf("central", "google", "plugins").map { "${server.url}/$it" }
 
     fun publish(
         coordinates: String,
-        vararg versions: String,
-        repository: String = "central",
-    ) {
-        val (group, name) = coordinates.split(":")
-        put(repository = repository, group = group, name = name, versions = versions.toList())
-    }
-
-    fun publishPlugin(
-        id: String,
-        vararg versions: String,
-        repository: String = "plugins",
-    ) {
-        put(repository = repository, group = id, name = "$id.gradle.plugin", versions = versions.toList())
-    }
-
-    fun publishSourceUrl(
-        coordinates: String,
         version: String,
-        sourceUrl: String,
+        sourceUrl: String? = null,
         repository: String = "central",
     ) {
         val (group, name) = coordinates.split(":")
-        metadata[pomPath(repository = repository, group = group, name = name, version = version)] =
+        val pom =
             buildString {
                 appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
                 appendLine("<project>")
@@ -40,21 +24,26 @@ class FakeMavenServer private constructor() : AutoCloseable {
                 appendLine("  <artifactId>$name</artifactId>")
                 appendLine("  <version>$version</version>")
                 appendLine("  <url>https://example.com/$name</url>")
-                appendLine("  <scm>")
-                appendLine("    <url>$sourceUrl</url>")
-                appendLine("  </scm>")
+                sourceUrl?.let {
+                    appendLine("  <scm>")
+                    appendLine("    <url>$it</url>")
+                    appendLine("  </scm>")
+                }
                 appendLine("</project>")
             }
+        release(repository = repository, group = group, name = name, version = version, pom = pom)
     }
 
-    fun publishPluginMarker(
+    fun publishPlugin(
         id: String,
         version: String,
         implementation: String,
+        sourceUrl: String? = null,
         repository: String = "plugins",
     ) {
+        publish(coordinates = implementation, version = version, sourceUrl = sourceUrl, repository = repository)
         val (implementationGroup, implementationName) = implementation.split(":")
-        metadata[pomPath(repository = repository, group = id, name = "$id.gradle.plugin", version = version)] =
+        val markerPom =
             buildString {
                 appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
                 appendLine("<project>")
@@ -70,6 +59,20 @@ class FakeMavenServer private constructor() : AutoCloseable {
                 appendLine("  </dependencies>")
                 appendLine("</project>")
             }
+        release(repository = repository, group = id, name = "$id.gradle.plugin", version = version, pom = markerPom)
+    }
+
+    @Synchronized
+    fun withdraw(
+        coordinates: String,
+        version: String,
+        repository: String = "central",
+    ) {
+        val (group, name) = coordinates.split(":")
+        val directory = "$repository/${group.replace('.', '/')}/$name"
+        files.remove("$directory/$version/$name-$version.pom")
+        releasedVersions.getValue(directory).remove(version)
+        writeMetadata(directory = directory, group = group, name = name)
     }
 
     override fun close() {
@@ -80,13 +83,26 @@ class FakeMavenServer private constructor() : AutoCloseable {
         fun start(): FakeMavenServer = FakeMavenServer().apply { server.start() }
     }
 
-    private fun put(
+    @Synchronized
+    private fun release(
         repository: String,
         group: String,
         name: String,
-        versions: List<String>,
+        version: String,
+        pom: String,
     ) {
-        metadata["$repository/${group.replace('.', '/')}/$name/maven-metadata.xml"] =
+        val directory = "$repository/${group.replace('.', '/')}/$name"
+        files["$directory/$version/$name-$version.pom"] = pom
+        releasedVersions.getOrPut(directory) { mutableListOf() }.add(version)
+        writeMetadata(directory = directory, group = group, name = name)
+    }
+
+    private fun writeMetadata(
+        directory: String,
+        group: String,
+        name: String,
+    ) {
+        files["$directory/maven-metadata.xml"] =
             buildString {
                 appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
                 appendLine("<metadata>")
@@ -94,17 +110,10 @@ class FakeMavenServer private constructor() : AutoCloseable {
                 appendLine("  <artifactId>$name</artifactId>")
                 appendLine("  <versioning>")
                 appendLine("    <versions>")
-                versions.forEach { appendLine("      <version>$it</version>") }
+                releasedVersions.getValue(directory).forEach { appendLine("      <version>$it</version>") }
                 appendLine("    </versions>")
                 appendLine("  </versioning>")
                 appendLine("</metadata>")
             }
     }
-
-    private fun pomPath(
-        repository: String,
-        group: String,
-        name: String,
-        version: String,
-    ): String = "$repository/${group.replace('.', '/')}/$name/$version/$name-$version.pom"
 }
