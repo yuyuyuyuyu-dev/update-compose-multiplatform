@@ -197,6 +197,103 @@ class PullRequestSpec {
         )
     }
 
+    @Test
+    fun `should update the open pull request when a newer version is released`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val earlierUpdateWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierUpdateWorkspace)
+        UpdateJob(
+            runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
+            versionSources = versionSources,
+            logDestination = runner.log,
+        )
+            .run()
+        val earlierPublishWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierPublishWorkspace)
+        PublishJob(
+            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
+            versionSources = versionSources,
+            gitHubEndpoint = gitHubEndpoint,
+            logDestination = runner.log,
+        )
+            .run(token = "fake-app-token", appSlug = "fake-app")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
+        val updateWorkspace = runner.newWorkspace()
+        repository.clone(destination = updateWorkspace)
+        val update =
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = updateWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
+        val publishWorkspace = runner.newWorkspace()
+        repository.clone(destination = publishWorkspace)
+        val publish =
+            PublishJob(
+                runnerPaths = runner.paths(workspace = publishWorkspace),
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+
+        // Act
+        val updated = update.run()
+        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+
+        // Assert
+        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
+        assertEquals(
+            expected =
+                FakePullRequest(
+                    number = 1,
+                    head = MANUAL_MERGE_BRANCH,
+                    base = "main",
+                    title = "build(deps): update io.ktor:ktor-client-core to 3.4.0",
+                    body =
+                        """
+                        Updates the dependencies in `gradle/libs.versions.toml`.
+
+                        | Dependency | Version | From | To |
+                        | --- | --- | --- | --- |
+                        | `io.ktor:ktor-client-core` | `versions.ktor` | `3.2.0` | `3.4.0` |
+
+                        - The other dependencies are the latest versions in Maven Central, the Google Maven repository and the Gradle Plugin Portal.
+                        - A stable version moves only to stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version.
+                        """.trimIndent() + "\n",
+                ),
+            actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH),
+        )
+        assertEquals(
+            expected = catalog(ktor = "3.4.0"),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
+        )
+        assertEquals(
+            expected =
+                listOf(
+                    "fake-app[bot] <41898282+fake-app[bot]@users.noreply.github.com> " +
+                        "build(deps): update io.ktor:ktor-client-core to 3.4.0",
+                ),
+            actual = repository.commits(branch = MANUAL_MERGE_BRANCH),
+        )
+        assertEquals(
+            expected =
+                Outcome(
+                    changedFiles = mapOf("main" to emptySet(), MANUAL_MERGE_BRANCH to setOf(CATALOG)),
+                    gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls", "PATCH /repos/$REPOSITORY/pulls/1"),
+                ),
+            actual = outcome(),
+        )
+    }
+
     private fun outcome(): Outcome =
         Outcome(
             changedFiles = repository.changedFiles(),
