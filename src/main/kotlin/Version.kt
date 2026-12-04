@@ -20,16 +20,13 @@ class Version(
     fun newest(candidates: Collection<Version>): Version = (listOf(this) + candidates.filter(::accepts)).max()
 
     fun updateType(to: Version): String {
-        val mine = levels()
-        val theirs = to.levels()
-        val changed = mine.zip(theirs).indexOfFirst { (one, other) -> one != other }
-        val level =
-            when {
-                changed >= 0 -> changed
-                isStable -> 2
-                else -> theirs.indexOfLast { it != BigInteger.ZERO }.coerceAtLeast(0)
-            }
-        return updateTypes[level]
+        val (major, minor) = majorAndMinor()
+        val (newMajor, newMinor) = to.majorAndMinor()
+        return when {
+            newMajor != major -> "major"
+            newMinor != minor -> "minor"
+            else -> "patch"
+        }
     }
 
     override fun compareTo(other: Version): Int {
@@ -57,7 +54,7 @@ class Version(
     private fun accepts(candidate: Version): Boolean =
         candidate.flavor == flavor && (candidate.isStable || (!isStable && candidate.base == base))
 
-    private fun levels(): List<BigInteger> = (base + List(updateTypes.size) { BigInteger.ZERO }).take(updateTypes.size)
+    private fun majorAndMinor(): List<BigInteger> = (base + listOf(BigInteger.ZERO, BigInteger.ZERO)).take(2)
 }
 
 private fun compareParts(
