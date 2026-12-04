@@ -54,7 +54,10 @@ class PrereleaseSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0-alpha01", "3.3.0-beta01", "3.4.0-alpha01")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0-alpha01")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0-beta01")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0-alpha01")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -100,7 +103,9 @@ class PrereleaseSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.2.1", "3.3.0-rc01")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.1")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0-rc01")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
@@ -146,7 +151,9 @@ class PrereleaseSpec {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.3.0-rc01", "3.3.0", "3.4.0-alpha01")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0-rc01")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0-alpha01")
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =

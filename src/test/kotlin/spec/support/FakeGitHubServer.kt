@@ -30,9 +30,11 @@ class FakeGitHubServer private constructor() : AutoCloseable {
     private val server = unstartedServer(handle = ::handle)
     private val pullRequestPath = Regex("/repos/$REPOSITORY/pulls/(\\d+)")
     private val commentPath = Regex("/repos/$REPOSITORY/issues/(\\d+)/comments")
+    private val releasePath = Regex("/repos/([^/]+/[^/]+)/releases/tags/([^/]+)")
 
     private val recordedWrites: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val pullRequests: MutableList<FakePullRequest> = Collections.synchronizedList(mutableListOf())
+    private val releases: MutableSet<Pair<String, String>> = Collections.synchronizedSet(mutableSetOf())
 
     val writes: List<String> get() = recordedWrites.toList()
 
@@ -40,6 +42,13 @@ class FakeGitHubServer private constructor() : AutoCloseable {
     val graphqlUrl: String = "${server.url}/api/graphql"
 
     fun pullRequest(head: String): FakePullRequest = pullRequests.single { it.head == head }
+
+    fun publishRelease(
+        repository: String,
+        tag: String,
+    ) {
+        releases += repository to tag
+    }
 
     override fun close() {
         server.stop(0)
@@ -83,9 +92,29 @@ class FakeGitHubServer private constructor() : AutoCloseable {
         query: String,
         json: JsonObject,
     ): JsonElement? =
+        if (method == "GET") {
+            read(path = path, query = query)
+        } else {
+            write(method = method, path = path, json = json)
+        }
+
+    private fun read(
+        path: String,
+        query: String,
+    ): JsonElement? =
         when {
-            method == "GET" && path.startsWith("/users/") -> user(path = path)
-            method == "GET" && path == "/repos/$REPOSITORY/pulls" -> listPullRequests(query = query)
+            path.startsWith("/users/") -> user(path = path)
+            path == "/repos/$REPOSITORY/pulls" -> listPullRequests(query = query)
+            releasePath.matches(path) -> release(path = path)
+            else -> null
+        }
+
+    private fun write(
+        method: String,
+        path: String,
+        json: JsonObject,
+    ): JsonElement? =
+        when {
             method == "POST" && path == "/repos/$REPOSITORY/pulls" -> createPullRequest(json = json)
             method == "PATCH" && pullRequestPath.matches(path) -> editPullRequest(path = path, json = json)
             method == "POST" && commentPath.matches(path) -> comment(path = path, json = json)
@@ -98,6 +127,16 @@ class FakeGitHubServer private constructor() : AutoCloseable {
             put("login", decode(text = path.removePrefix("/users/")))
             put("id", 41898282)
         }
+
+    private fun release(path: String): JsonObject? {
+        val (repository, tag) = releasePath.matchEntire(path)!!.destructured
+        val decodedTag = decode(text = tag)
+        return if (repository to decodedTag in releases) {
+            buildJsonObject { put("html_url", "https://github.com/$repository/releases/tag/$decodedTag") }
+        } else {
+            null
+        }
+    }
 
     private fun listPullRequests(query: String): JsonArray {
         val parameters =

@@ -26,6 +26,7 @@ class PublishJob(
                 "Pass the app-client-id input and the app-private-key secret, " +
                     "so that the workflow can create a token for the GitHub App."
             }
+            val github = GitHub(endpoint = gitHubEndpoint, token = token)
             val settings =
                 Settings(
                     projectDirectoriesToUpdate = projectDirectoriesToUpdate,
@@ -42,7 +43,12 @@ class PublishJob(
                         workspace = workspace,
                         logDestination = logDestination,
                     ),
-                github = GitHub(endpoint = gitHubEndpoint, token = token),
+                github = github,
+                releaseNotes =
+                    ReleaseNotes(
+                        mavenRepositories = MavenRepositories(urls = versionSources.mavenRepositoryUrls),
+                        github = github,
+                    ),
                 appSlug = appSlug,
                 base = eventField(event = runnerPaths.event, "repository", "default_branch"),
             )
@@ -53,6 +59,7 @@ class PublishJob(
         private val settings: Settings,
         private val planner: Planner,
         private val github: GitHub,
+        private val releaseNotes: ReleaseNotes,
         private val appSlug: String,
         private val base: String,
     ) {
@@ -142,7 +149,13 @@ class PublishJob(
                 return
             }
             val title = title(units = update.units)
-            val body = body(catalogs = catalogPaths, units = update.units, lockFiles = lockFiles)
+            val body =
+                body(
+                    catalogs = catalogPaths,
+                    units = update.units,
+                    releaseUrls = releaseNotes.urls(changes = update.units.flatMap { it.changes }),
+                    lockFiles = lockFiles,
+                )
             workspace.git(arguments = listOf("add", "--") + catalogPaths + changed)
             workspace.git("commit", "--quiet", "--message", title)
             pushBranch(branch = update.name)

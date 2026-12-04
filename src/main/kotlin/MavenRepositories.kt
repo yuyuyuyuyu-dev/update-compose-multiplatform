@@ -32,6 +32,27 @@ class MavenRepositories(
         }
     }
 
+    fun pom(
+        module: Module,
+        version: Version,
+    ): String? =
+        urls.firstNotNullOfOrNull { url ->
+            val response = sendRetryingWhenThrottled(request = get(url = "$url/${module.pomPath(version = version)}"))
+            when (response.statusCode()) {
+                HttpURLConnection.HTTP_OK -> {
+                    response.body()
+                }
+
+                HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_NOT_FOUND -> {
+                    null
+                }
+
+                else -> {
+                    error("GET ${response.uri()} for ${module.coordinates} $version answered with HTTP ${response.statusCode()}.")
+                }
+            }
+        }
+
     private fun versions(
         module: Module,
         response: HttpResponse<String>,

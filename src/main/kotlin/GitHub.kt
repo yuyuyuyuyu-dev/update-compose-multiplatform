@@ -3,6 +3,7 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -133,6 +134,20 @@ class GitHub(
         }
     }
 
+    fun releaseUrl(
+        sourceRepository: String,
+        tag: String,
+    ): String? {
+        val release =
+            send(
+                method = "GET",
+                url = apiUrl.removeSuffix("/") + "/repos/$sourceRepository/releases/tags/${encode(text = tag)}",
+                body = null,
+                missingAllowed = true,
+            )
+        return (release as? JsonObject)?.get("html_url")?.jsonPrimitive?.contentOrNull
+    }
+
     private fun call(
         method: String,
         path: String,
@@ -143,6 +158,7 @@ class GitHub(
         method: String,
         url: String,
         body: JsonObject?,
+        missingAllowed: Boolean = false,
     ): JsonElement {
         val publisher =
             body?.let { HttpRequest.BodyPublishers.ofString(it.toString()) } ?: HttpRequest.BodyPublishers.noBody()
@@ -157,6 +173,9 @@ class GitHub(
                 .method(method, publisher)
                 .build()
         val response = sendRetryingWhenThrottled(request = request)
+        if (missingAllowed && response.statusCode() == HttpURLConnection.HTTP_NOT_FOUND) {
+            return JsonNull
+        }
         check(response.statusCode() in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE) {
             "$method $url answered with HTTP ${response.statusCode()}: ${response.body()}"
         }

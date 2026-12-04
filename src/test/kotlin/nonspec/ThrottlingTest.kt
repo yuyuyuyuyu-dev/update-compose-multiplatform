@@ -49,7 +49,8 @@ class ThrottlingTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = 1).use { mavenProxy ->
             ThrottlingProxy.start(targetUrl = changelogServer.url, refusalsOfEachRequest = 1).use { changelogProxy ->
                 ThrottlingProxy.start(targetUrl = gitHubServer.apiUrl, refusalsOfEachRequest = 1).use { gitHubProxy ->
@@ -125,7 +126,7 @@ class ThrottlingTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        libraries.forEach { mavenServer.publish(coordinates = it, "1.0.0") }
+        libraries.forEach { mavenServer.publish(coordinates = it, version = "1.0.0") }
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = 0).use { mavenProxy ->
             val updateWorkspace = runner.newWorkspace()
             repository.clone(destination = updateWorkspace)
@@ -158,7 +159,8 @@ class ThrottlingTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", "3.2.0", "3.3.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = Int.MAX_VALUE).use { mavenProxy ->
             val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
             val updateWorkspace = runner.newWorkspace()
