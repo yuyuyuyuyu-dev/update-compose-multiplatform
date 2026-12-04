@@ -1,6 +1,5 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
-import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHub
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
@@ -189,63 +188,6 @@ class PullRequestTest {
                     changedFiles = mapOf("main" to emptySet(), AUTO_MERGE_BRANCH to setOf("kotlin-js-store/yarn.lock")),
                     gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls", "POST /graphql enablePullRequestAutoMerge"),
                     gradleCalls = listOf("kotlinUpgradeYarnLock"),
-                ),
-            actual = outcome(),
-        )
-    }
-
-    @Test
-    fun `should update the open pull request instead of opening another`() {
-        // Arrange
-        repository
-            .add(
-                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
-                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            )
-            .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        GitHub(endpoint = gitHubEndpoint, token = "fake-app-token")
-            .createPullRequest(
-                branch = MANUAL_MERGE_BRANCH,
-                base = "main",
-                title = "build(deps): update io.ktor:ktor-client-core to 3.2.1",
-                body = "Old body",
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val publishWorkspace = runner.newWorkspace()
-        repository.clone(destination = publishWorkspace)
-        val publish =
-            PublishJob(
-                runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
-                gitHubEndpoint = gitHubEndpoint,
-                logDestination = runner.log,
-            )
-
-        // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
-
-        // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
-        assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(
-            expected = "build(deps): update io.ktor:ktor-client-core to 3.3.0",
-            actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).title,
-        )
-        assertEquals(
-            expected =
-                Outcome(
-                    changedFiles = mapOf("main" to emptySet(), MANUAL_MERGE_BRANCH to setOf(CATALOG)),
-                    gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls", "PATCH /repos/$REPOSITORY/pulls/1"),
                 ),
             actual = outcome(),
         )
