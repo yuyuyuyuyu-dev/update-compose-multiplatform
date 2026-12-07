@@ -83,7 +83,7 @@ class Planner(
     private fun versionCatalog(project: Project): VersionCatalog = VersionCatalog(file = workspace.file(path = project.catalogPath))
 
     private fun plan(): List<UpdateUnit> {
-        val changelog = Changelog(text = fetch(url = versionSources.changelogUrl))
+        val changelog = Changelog(text = fetch(url = versionSources.changelogUrl, logDestination = logDestination))
         val groups = changelog.libraryGroups()
         val catalogs = settings.projects.associateWith { versionCatalog(project = it) }
         val composeSlots =
@@ -96,7 +96,7 @@ class Planner(
             }
         val otherSlots = catalogs.mapValues { (project, catalog) -> catalog.slots - composeSlots.getValue(project).toSet() }
         val versions =
-            MavenRepositories(urls = versionSources.mavenRepositoryUrls)
+            MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination)
                 .versions(modules = otherSlots.values.flatten().flatMap { it.modules }.distinct())
         val otherUnits = otherSlots.flatMap { (project, slots) -> otherUnits(project = project, slots = slots, versions = versions) }
         return sameUpdatesMerged(units = composeUnits + otherUnits)

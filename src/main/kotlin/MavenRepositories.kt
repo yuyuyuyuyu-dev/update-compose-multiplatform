@@ -9,6 +9,7 @@ private val metadataVersion = Regex("""<version>\s*([^<\s]+)\s*</version>""")
 
 class MavenRepositories(
     private val urls: List<String>,
+    private val logDestination: Appendable,
 ) {
     fun versions(modules: List<Module>): Map<Module, Set<Version>> {
         val requestSenders = Executors.newFixedThreadPool(MOST_REQUESTS_AT_ONCE)
@@ -17,7 +18,7 @@ class MavenRepositories(
                 modules.associateWith { module ->
                     urls.map { url ->
                         requestSenders.submit<HttpResponse<String>> {
-                            sendRetryingWhenThrottled(request = get(url = "$url/${module.metadataPath}"))
+                            sendRetryingWhenThrottled(request = get(url = "$url/${module.metadataPath}"), logDestination = logDestination)
                         }
                     }
                 }
@@ -37,7 +38,11 @@ class MavenRepositories(
         version: Version,
     ): String? =
         urls.firstNotNullOfOrNull { url ->
-            val response = sendRetryingWhenThrottled(request = get(url = "$url/${module.pomPath(version = version)}"))
+            val response =
+                sendRetryingWhenThrottled(
+                    request = get(url = "$url/${module.pomPath(version = version)}"),
+                    logDestination = logDestination,
+                )
             when (response.statusCode()) {
                 HttpURLConnection.HTTP_OK -> {
                     response.body()

@@ -12,8 +12,10 @@ import java.time.format.DateTimeFormatter
 
 private const val CONNECT_TIMEOUT_SECONDS = 30L
 private const val HTTP_TOO_MANY_REQUESTS = 429
-private const val MAX_ATTEMPTS = 5
-private val longestWaitBeforeRetry: Duration = Duration.ofMinutes(1)
+private const val MAX_ATTEMPTS = 10
+private const val LONGEST_WAIT_FOR_ONE_REQUEST_MINUTES = 5L
+private val longestWaitWithoutRetryAfter: Duration = Duration.ofMinutes(1)
+private val longestWaitForOneRequest: Duration = Duration.ofMinutes(LONGEST_WAIT_FOR_ONE_REQUEST_MINUTES)
 
 val client: HttpClient =
     HttpClient
@@ -30,41 +32,80 @@ fun get(url: String): HttpRequest =
         .GET()
         .build()
 
-fun fetch(url: String): String {
-    val response = sendRetryingWhenThrottled(request = get(url = url))
+fun fetch(
+    url: String,
+    logDestination: Appendable,
+): String {
+    val response = sendRetryingWhenThrottled(request = get(url = url), logDestination = logDestination)
     check(response.statusCode() == HttpURLConnection.HTTP_OK) { "GET $url answered with HTTP ${response.statusCode()}." }
     return response.body()
 }
 
-fun sendRetryingWhenThrottled(request: HttpRequest): HttpResponse<String> = send(request = request, attempt = 1)
+fun sendRetryingWhenThrottled(
+    request: HttpRequest,
+    logDestination: Appendable,
+): HttpResponse<String> = send(request = request, logDestination = logDestination, attempt = 1, waited = Duration.ZERO)
 
 private tailrec fun send(
     request: HttpRequest,
+    logDestination: Appendable,
     attempt: Int,
+    waited: Duration,
 ): HttpResponse<String> {
     val response = client.send(request, HttpResponse.BodyHandlers.ofString())
-    val wait = waitBeforeRetry(response = response, attempt = attempt)
-    if (wait == null || attempt == MAX_ATTEMPTS) {
+    val wait =
+        if (isThrottled(response = response)) {
+            waitBeforeRetry(response = response, logDestination = logDestination, attempt = attempt, waited = waited)
+        } else {
+            null
+        }
+    if (wait == null) {
         return response
     }
     Thread.sleep(wait.toMillis())
-    return send(request = request, attempt = attempt + 1)
+    return send(request = request, logDestination = logDestination, attempt = attempt + 1, waited = waited + wait)
 }
 
 private fun waitBeforeRetry(
     response: HttpResponse<String>,
+    logDestination: Appendable,
     attempt: Int,
+    waited: Duration,
 ): Duration? {
     val retryAfter = retryAfter(response = response)
-    val throttled =
-        when (response.statusCode()) {
-            HTTP_TOO_MANY_REQUESTS, HttpURLConnection.HTTP_UNAVAILABLE -> true
-            HttpURLConnection.HTTP_FORBIDDEN -> retryAfter != null
-            else -> false
+    val wait = retryAfter ?: Duration.ofSeconds(1L shl (attempt - 1)).coerceAtMost(longestWaitWithoutRetryAfter)
+    val refusal = "${response.request().method()} ${response.request().uri()} answered with HTTP ${response.statusCode()}"
+    val giveUp =
+        when {
+            attempt == MAX_ATTEMPTS -> {
+                "$refusal $attempt times, so it is not sent again."
+            }
+
+            waited + wait > longestWaitForOneRequest -> {
+                if (retryAfter == null) {
+                    "$refusal after ${waited.seconds} seconds of retries, so it is not sent again."
+                } else {
+                    "$refusal and asked to wait ${retryAfter.seconds} seconds, " +
+                        "which would make more than ${longestWaitForOneRequest.toMinutes()} minutes of waiting, so it is not sent again."
+                }
+            }
+
+            else -> {
+                null
+            }
         }
-    val wait = retryAfter ?: Duration.ofSeconds(1L shl (attempt - 1))
-    return wait.takeIf { throttled && it <= longestWaitBeforeRetry }
+    synchronized(logDestination) {
+        logDestination.appendLine(giveUp ?: "$refusal, so it is sent again in ${wait.seconds} seconds.")
+    }
+    return wait.takeIf { giveUp == null }
 }
+
+private fun isThrottled(response: HttpResponse<String>): Boolean =
+    when (response.statusCode()) {
+        HTTP_TOO_MANY_REQUESTS, HttpURLConnection.HTTP_UNAVAILABLE -> true
+        HttpURLConnection.HTTP_FORBIDDEN -> retryAfter(response = response) != null
+        else -> false
+    }
 
 private fun retryAfter(response: HttpResponse<String>): Duration? {
     val value =
