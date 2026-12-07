@@ -17,6 +17,7 @@ private const val HANDLING_MILLIS = 50L
 class ThrottlingProxy private constructor(
     targetUrl: String,
     private val refusalsOfEachRequest: Int,
+    private val retryAfterSeconds: Long,
 ) : AutoCloseable {
     private val targetOrigin = URI(targetUrl).resolve("/").toString().removeSuffix("/")
     private val forwarder = HttpClient.newHttpClient()
@@ -44,7 +45,13 @@ class ThrottlingProxy private constructor(
         fun start(
             targetUrl: String,
             refusalsOfEachRequest: Int,
-        ): ThrottlingProxy = ThrottlingProxy(targetUrl = targetUrl, refusalsOfEachRequest = refusalsOfEachRequest).apply { server.start() }
+            retryAfterSeconds: Long = 0,
+        ): ThrottlingProxy =
+            ThrottlingProxy(
+                targetUrl = targetUrl,
+                refusalsOfEachRequest = refusalsOfEachRequest,
+                retryAfterSeconds = retryAfterSeconds,
+            ).apply { server.start() }
     }
 
     private fun handle(exchange: HttpExchange) {
@@ -58,7 +65,7 @@ class ThrottlingProxy private constructor(
                 requestsInFlight.decrementAndGet()
             }
         if (response == null) {
-            exchange.responseHeaders.add("Retry-After", "0")
+            exchange.responseHeaders.add("Retry-After", retryAfterSeconds.toString())
             exchange.sendResponseHeaders(HTTP_TOO_MANY_REQUESTS, -1)
         } else {
             val body = response.body()

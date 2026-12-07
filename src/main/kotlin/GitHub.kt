@@ -36,6 +36,7 @@ class GitHubEndpoint(
 class GitHub(
     endpoint: GitHubEndpoint,
     private val token: String,
+    private val logDestination: Appendable,
 ) {
     private val apiUrl = endpoint.apiUrl
     private val graphqlUrl = endpoint.graphqlUrl
@@ -172,7 +173,7 @@ class GitHub(
                 .header("User-Agent", "update-compose-multiplatform")
                 .method(method, publisher)
                 .build()
-        val response = sendRetryingWhenThrottled(request = request)
+        val response = sendRetryingWhenThrottled(request = request, logDestination = logDestination)
         if (missingAllowed && response.statusCode() == HttpURLConnection.HTTP_NOT_FOUND) {
             return JsonNull
         }

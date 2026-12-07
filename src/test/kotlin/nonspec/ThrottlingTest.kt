@@ -151,7 +151,7 @@ class ThrottlingTest {
     }
 
     @Test
-    fun `should fail after five attempts when a Maven repository keeps refusing requests as too many`() {
+    fun `should fail after ten attempts when a Maven repository keeps refusing requests as too many`() {
         // Arrange
         repository
             .add(
@@ -163,31 +163,75 @@ class ThrottlingTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = Int.MAX_VALUE).use { mavenProxy ->
             val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
-            val updateWorkspace = runner.newWorkspace()
-            repository.clone(destination = updateWorkspace)
-            val update =
-                UpdateJob(
-                    runnerPaths = runner.paths(workspace = updateWorkspace),
-                    versionSources =
-                        VersionSources(
-                            changelogUrl = changelogServer.url,
-                            mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
-                        ),
-                    logDestination = runner.log,
-                )
+            val proxiedMetadataUrl = mavenProxy.proxied(url = metadataUrl)
+            val update = updateJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
             val updated = update.run()
 
             // Assert
             assertEquals(
-                expected =
-                    "::error::GET ${mavenProxy.proxied(url = metadataUrl)} for io.ktor:ktor-client-core answered with HTTP 429.",
+                expected = "::error::GET $proxiedMetadataUrl for io.ktor:ktor-client-core answered with HTTP 429.",
                 actual = updated.exceptionOrNull()?.message,
             )
-            assertEquals(expected = 5, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
+            assertEquals(expected = 10, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
+            assertEquals(
+                expected =
+                    List(size = 9) { "GET $proxiedMetadataUrl answered with HTTP 429, so it is sent again in 0 seconds." } +
+                        "GET $proxiedMetadataUrl answered with HTTP 429 10 times, so it is not sent again.",
+                actual = runner.log.lines().filter { it.startsWith(prefix = "GET $proxiedMetadataUrl") },
+            )
             assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
         }
+    }
+
+    @Test
+    fun `should fail at once when a Maven repository asks to wait more than five minutes`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        ThrottlingProxy
+            .start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = Int.MAX_VALUE, retryAfterSeconds = 301)
+            .use { mavenProxy ->
+                val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
+                val proxiedMetadataUrl = mavenProxy.proxied(url = metadataUrl)
+                val update = updateJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+
+                // Act
+                val updated = update.run()
+
+                // Assert
+                assertEquals(
+                    expected = "::error::GET $proxiedMetadataUrl for io.ktor:ktor-client-core answered with HTTP 429.",
+                    actual = updated.exceptionOrNull()?.message,
+                )
+                assertEquals(expected = 1, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
+                assertEquals(
+                    expected =
+                        listOf(
+                            "GET $proxiedMetadataUrl answered with HTTP 429 and asked to wait 301 seconds, " +
+                                "which would make more than 5 minutes of waiting, so it is not sent again.",
+                        ),
+                    actual = runner.log.lines().filter { it.startsWith(prefix = "GET $proxiedMetadataUrl") },
+                )
+                assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
+            }
+    }
+
+    private fun updateJob(mavenRepositoryUrls: List<String>): UpdateJob {
+        val updateWorkspace = runner.newWorkspace()
+        repository.clone(destination = updateWorkspace)
+        return UpdateJob(
+            runnerPaths = runner.paths(workspace = updateWorkspace),
+            versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenRepositoryUrls),
+            logDestination = runner.log,
+        )
     }
 
     private fun outcome(): Outcome =

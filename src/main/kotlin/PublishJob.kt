@@ -26,7 +26,7 @@ class PublishJob(
                 "Pass the app-client-id input and the app-private-key secret, " +
                     "so that the workflow can create a token for the GitHub App."
             }
-            val github = GitHub(endpoint = gitHubEndpoint, token = token)
+            val github = GitHub(endpoint = gitHubEndpoint, token = token, logDestination = logDestination)
             val settings =
                 Settings(
                     projectDirectoriesToUpdate = projectDirectoriesToUpdate,
@@ -46,7 +46,7 @@ class PublishJob(
                 github = github,
                 releaseNotes =
                     ReleaseNotes(
-                        mavenRepositories = MavenRepositories(urls = versionSources.mavenRepositoryUrls),
+                        mavenRepositories = MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination),
                         github = github,
                     ),
                 appSlug = appSlug,
