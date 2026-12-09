@@ -87,8 +87,15 @@ class PublishJob(
                 }
 
                 else -> {
-                    configureCommitter()
-                    branches.forEach { syncBranch(baseCommit = baseCommit, update = it, files = files) }
+                    val committerEmail = configureCommitter()
+                    branches.forEach { update ->
+                        val pullRequest = github.openPullRequest(branch = update.name, base = base)
+                        if (pullRequest != null && pushedBySomeoneElse(branch = update.name, committerEmail = committerEmail)) {
+                            logDestination.appendLine("Left ${pullRequest.url} as it is, because someone else pushed commits to it.")
+                        } else {
+                            syncBranch(baseCommit = baseCommit, update = update, files = files, pullRequest = pullRequest)
+                        }
+                    }
                 }
             }
         }
@@ -122,8 +129,8 @@ class PublishJob(
             baseCommit: String,
             update: BranchUpdate,
             files: Map<String, Map<String, String>>,
+            pullRequest: PullRequest?,
         ) {
-            val pullRequest = github.openPullRequest(branch = update.name, base = base)
             if (!update.isPlanned) {
                 closePullRequest(branch = update.name, pullRequest = pullRequest)
                 return
@@ -200,10 +207,20 @@ class PublishJob(
             }
         }
 
-        private fun configureCommitter() {
+        private fun configureCommitter(): String {
             val (login, id) = github.user(appSlug = appSlug)
+            val email = "$id+$login@users.noreply.github.com"
             workspace.git("config", "user.name", login)
-            workspace.git("config", "user.email", "$id+$login@users.noreply.github.com")
+            workspace.git("config", "user.email", email)
+            return email
+        }
+
+        private fun pushedBySomeoneElse(
+            branch: String,
+            committerEmail: String,
+        ): Boolean {
+            workspace.git("fetch", "--quiet", "--depth=1", "origin", "refs/heads/$branch")
+            return workspace.git("log", "-1", "--format=%ae%n%ce", "FETCH_HEAD").lines().any { it != committerEmail }
         }
 
         private fun pushBranch(branch: String) {
