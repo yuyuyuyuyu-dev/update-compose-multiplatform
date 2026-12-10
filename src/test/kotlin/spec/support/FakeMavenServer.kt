@@ -5,11 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 open class FakeMavenServer protected constructor() : AutoCloseable {
     protected val files = ConcurrentHashMap<String, String>()
     protected val releasedVersions = mutableMapOf<String, MutableList<String>>()
-    private val server = unstartedServer { it.respond(body = files[it.requestURI.path.removePrefix("/")]) }
-
-    init {
-        server.start()
-    }
+    protected val server = unstartedServer { it.respond(body = files[it.requestURI.path.removePrefix("/")]) }
 
     val urls: List<String> = listOf("central", "google", "plugins").map { "${server.url}/$it" }
 
@@ -71,7 +67,7 @@ open class FakeMavenServer protected constructor() : AutoCloseable {
     }
 
     companion object {
-        fun start(): FakeMavenServer = FakeMavenServer()
+        fun start(): FakeMavenServer = FakeMavenServer().apply { server.start() }
     }
 
     @Synchronized

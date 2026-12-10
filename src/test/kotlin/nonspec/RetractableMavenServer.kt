@@ -17,6 +17,6 @@ class RetractableMavenServer private constructor() : FakeMavenServer() {
     }
 
     companion object {
-        fun start(): RetractableMavenServer = RetractableMavenServer()
+        fun start(): RetractableMavenServer = RetractableMavenServer().apply { server.start() }
     }
 }
