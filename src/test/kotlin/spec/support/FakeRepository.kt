@@ -83,6 +83,28 @@ class FakeRepository private constructor() : AutoCloseable {
         git(directory = staging, "checkout", "--quiet", "main")
     }
 
+    fun amendCommit(
+        branch: String,
+        vararg entries: GitEntry,
+    ) {
+        git(directory = staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
+        git(directory = staging, "checkout", "--quiet", "--detach", "FETCH_HEAD")
+        add(*entries)
+        git(
+            directory = staging,
+            "-c",
+            "user.name=Octocat",
+            "-c",
+            "user.email=octocat@example.com",
+            "commit",
+            "--quiet",
+            "--amend",
+            "--no-edit",
+        )
+        git(directory = staging, "push", "--quiet", "--force", "origin", "HEAD:refs/heads/$branch")
+        git(directory = staging, "checkout", "--quiet", "main")
+    }
+
     fun clone(destination: File) {
         git(directory = root, "clone", "--quiet", "--depth=1", "--branch", "main", "file://${origin.path}", destination.path)
     }
