@@ -13,10 +13,10 @@ class GitEntry(
     val executable: Boolean = false,
 )
 
-class FakeRepository private constructor() : AutoCloseable {
-    private val root: File = Files.createTempDirectory("repository").toFile()
-    private val origin: File = root.resolve("origin.git")
-    private val staging: File = root.resolve("staging")
+open class FakeRepository protected constructor() : AutoCloseable {
+    protected val root: File = Files.createTempDirectory("repository").toFile()
+    protected val origin: File = root.resolve("origin.git")
+    protected val staging: File = root.resolve("staging")
     private var firstCommit: String? = null
 
     fun add(vararg entries: GitEntry): FakeRepository {
@@ -51,15 +51,6 @@ class FakeRepository private constructor() : AutoCloseable {
         }
     }
 
-    fun squashMerge(
-        branch: String,
-        message: String,
-    ) {
-        git(directory = staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
-        git(directory = staging, "merge", "--quiet", "--squash", "FETCH_HEAD")
-        commit(message = message)
-    }
-
     fun pushCommit(
         branch: String,
         message: String,
@@ -80,28 +71,6 @@ class FakeRepository private constructor() : AutoCloseable {
             message,
         )
         git(directory = staging, "push", "--quiet", "origin", "HEAD:refs/heads/$branch")
-        git(directory = staging, "checkout", "--quiet", "main")
-    }
-
-    fun amendCommit(
-        branch: String,
-        vararg entries: GitEntry,
-    ) {
-        git(directory = staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
-        git(directory = staging, "checkout", "--quiet", "--detach", "FETCH_HEAD")
-        add(*entries)
-        git(
-            directory = staging,
-            "-c",
-            "user.name=Octocat",
-            "-c",
-            "user.email=octocat@example.com",
-            "commit",
-            "--quiet",
-            "--amend",
-            "--no-edit",
-        )
-        git(directory = staging, "push", "--quiet", "--force", "origin", "HEAD:refs/heads/$branch")
         git(directory = staging, "checkout", "--quiet", "main")
     }
 
