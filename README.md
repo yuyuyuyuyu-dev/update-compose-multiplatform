@@ -21,7 +21,7 @@ On each run, it reads `gradle/libs.versions.toml` of each project in your defaul
 - Moves every other library and plugin to its latest version in Maven Central, the Google Maven repository or the Gradle Plugin Portal.
 - Keeps a stable version on stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version.
 - Updates the lock files that the project has on every run, whether or not a dependency was updated: `kotlin-js-store/yarn.lock`, `kotlin-js-store/wasm/yarn.lock`, `kotlin-js-store/package-lock.json` and `kotlin-js-store/wasm/package-lock.json`.
-- Opens a pull request with the changes, and links each new version to its GitHub release when one is found. While the pull request is open, later runs update it instead of opening another. Once someone else pushes a commit to it, later runs leave it as it is. With auto-merge turned on, the updates that may merge automatically go to a second pull request that has auto-merge enabled.
+- Opens a pull request with the changes, and links each new version to its GitHub release when one is found. While the pull request is open, later runs update it instead of opening another. With auto-merge turned on, the updates that may merge automatically go to a second pull request that has auto-merge enabled.
 
 ## How to use
 
