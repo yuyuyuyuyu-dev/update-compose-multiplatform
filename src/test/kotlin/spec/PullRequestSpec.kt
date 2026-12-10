@@ -294,6 +294,84 @@ class PullRequestSpec {
         )
     }
 
+    @Test
+    fun `should leave the open pull request as it is once someone else pushes a commit to it`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val earlierUpdateWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierUpdateWorkspace)
+        UpdateJob(
+            runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
+            versionSources = versionSources,
+            logDestination = runner.log,
+        )
+            .run()
+        val earlierPublishWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierPublishWorkspace)
+        PublishJob(
+            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
+            versionSources = versionSources,
+            gitHubEndpoint = gitHubEndpoint,
+            logDestination = runner.log,
+        )
+            .run(token = "fake-app-token", appSlug = "fake-app")
+        repository.pushCommit(
+            branch = MANUAL_MERGE_BRANCH,
+            message = "fix: follow the API change of Ktor 3.3.0",
+            GitEntry(path = "src/Client.kt", body = "Fixed for Ktor 3.3.0\n"),
+        )
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
+        val updateWorkspace = runner.newWorkspace()
+        repository.clone(destination = updateWorkspace)
+        val update =
+            UpdateJob(
+                runnerPaths = runner.paths(workspace = updateWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
+        val publishWorkspace = runner.newWorkspace()
+        repository.clone(destination = publishWorkspace)
+        val publish =
+            PublishJob(
+                runnerPaths = runner.paths(workspace = publishWorkspace),
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+
+        // Act
+        val updated = update.run()
+        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+
+        // Assert
+        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
+        assertEquals(
+            expected =
+                listOf(
+                    "Octocat <octocat@example.com> fix: follow the API change of Ktor 3.3.0",
+                    "fake-app[bot] <41898282+fake-app[bot]@users.noreply.github.com> " +
+                        "build(deps): update io.ktor:ktor-client-core to 3.3.0",
+                ),
+            actual = repository.commits(branch = MANUAL_MERGE_BRANCH),
+        )
+        assertEquals(
+            expected =
+                Outcome(
+                    changedFiles = mapOf("main" to emptySet(), MANUAL_MERGE_BRANCH to setOf(CATALOG, "src/Client.kt")),
+                    gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
+                ),
+            actual = outcome(),
+        )
+    }
+
     private fun outcome(): Outcome =
         Outcome(
             changedFiles = repository.changedFiles(),
