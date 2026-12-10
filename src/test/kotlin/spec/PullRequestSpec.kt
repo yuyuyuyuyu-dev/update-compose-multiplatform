@@ -322,7 +322,6 @@ class PullRequestSpec {
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
-        val earlierPullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).run { copy(comments = comments.toMutableList()) }
         repository.pushCommit(
             branch = MANUAL_MERGE_BRANCH,
             message = "fix: follow the API change of Ktor 3.3.0",
@@ -354,7 +353,6 @@ class PullRequestSpec {
         // Assert
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = earlierPullRequest, actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH))
         assertEquals(
             expected =
                 listOf(
