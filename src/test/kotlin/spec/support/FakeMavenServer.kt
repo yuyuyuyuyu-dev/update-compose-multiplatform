@@ -2,10 +2,14 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support
 
 import java.util.concurrent.ConcurrentHashMap
 
-class FakeMavenServer private constructor() : AutoCloseable {
-    private val files = ConcurrentHashMap<String, String>()
-    private val releasedVersions = mutableMapOf<String, MutableList<String>>()
+open class FakeMavenServer protected constructor() : AutoCloseable {
+    protected val files = ConcurrentHashMap<String, String>()
+    protected val releasedVersions = mutableMapOf<String, MutableList<String>>()
     private val server = unstartedServer { it.respond(body = files[it.requestURI.path.removePrefix("/")]) }
+
+    init {
+        server.start()
+    }
 
     val urls: List<String> = listOf("central", "google", "plugins").map { "${server.url}/$it" }
 
@@ -62,25 +66,12 @@ class FakeMavenServer private constructor() : AutoCloseable {
         release(repository = repository, group = id, name = "$id.gradle.plugin", version = version, pom = markerPom)
     }
 
-    @Synchronized
-    fun unpublish(
-        coordinates: String,
-        version: String,
-        repository: String = "central",
-    ) {
-        val (group, name) = coordinates.split(":")
-        val directory = "$repository/${group.replace('.', '/')}/$name"
-        files.remove("$directory/$version/$name-$version.pom")
-        releasedVersions.getValue(directory).remove(version)
-        writeMetadata(directory = directory, group = group, name = name)
-    }
-
     override fun close() {
         server.stop(0)
     }
 
     companion object {
-        fun start(): FakeMavenServer = FakeMavenServer().apply { server.start() }
+        fun start(): FakeMavenServer = FakeMavenServer()
     }
 
     @Synchronized
@@ -97,7 +88,7 @@ class FakeMavenServer private constructor() : AutoCloseable {
         writeMetadata(directory = directory, group = group, name = name)
     }
 
-    private fun writeMetadata(
+    protected fun writeMetadata(
         directory: String,
         group: String,
         name: String,

@@ -9,8 +9,6 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGradlew
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeMavenServer
-import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRepository
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeRunner
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.GitEntry
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.MANUAL_MERGE_BRANCH
@@ -26,13 +24,13 @@ import kotlin.test.assertTrue
 
 class PullRequestTest {
     @AutoClose
-    private val repository = FakeRepository.initBare()
+    private val repository = MaintainedRepository.initBare()
 
     @AutoClose
     private val gradlew = FakeGradlew()
 
     @AutoClose
-    private val mavenServer = FakeMavenServer.start()
+    private val mavenServer = RetractableMavenServer.start()
 
     @AutoClose
     private val changelogServer = FakeChangelogServer.start()

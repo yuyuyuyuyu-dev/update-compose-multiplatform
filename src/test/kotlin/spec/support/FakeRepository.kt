@@ -13,11 +13,17 @@ class GitEntry(
     val executable: Boolean = false,
 )
 
-class FakeRepository private constructor() : AutoCloseable {
+open class FakeRepository protected constructor() : AutoCloseable {
     private val root: File = Files.createTempDirectory("repository").toFile()
     private val origin: File = root.resolve("origin.git")
-    private val staging: File = root.resolve("staging")
+    protected val staging: File = root.resolve("staging")
     private var firstCommit: String? = null
+
+    init {
+        git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+        git(directory = root, "init", "--quiet", "--initial-branch=main", staging.path)
+        git(directory = staging, "remote", "add", "origin", origin.path)
+    }
 
     fun add(vararg entries: GitEntry): FakeRepository {
         entries.forEach { entry ->
@@ -51,15 +57,6 @@ class FakeRepository private constructor() : AutoCloseable {
         }
     }
 
-    fun squashMerge(
-        branch: String,
-        message: String,
-    ) {
-        git(directory = staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
-        git(directory = staging, "merge", "--quiet", "--squash", "FETCH_HEAD")
-        commit(message = message)
-    }
-
     fun pushCommit(
         branch: String,
         message: String,
@@ -80,28 +77,6 @@ class FakeRepository private constructor() : AutoCloseable {
             message,
         )
         git(directory = staging, "push", "--quiet", "origin", "HEAD:refs/heads/$branch")
-        git(directory = staging, "checkout", "--quiet", "main")
-    }
-
-    fun amendCommit(
-        branch: String,
-        vararg entries: GitEntry,
-    ) {
-        git(directory = staging, "fetch", "--quiet", "origin", "refs/heads/$branch")
-        git(directory = staging, "checkout", "--quiet", "--detach", "FETCH_HEAD")
-        add(*entries)
-        git(
-            directory = staging,
-            "-c",
-            "user.name=Octocat",
-            "-c",
-            "user.email=octocat@example.com",
-            "commit",
-            "--quiet",
-            "--amend",
-            "--no-edit",
-        )
-        git(directory = staging, "push", "--quiet", "--force", "origin", "HEAD:refs/heads/$branch")
         git(directory = staging, "checkout", "--quiet", "main")
     }
 
@@ -139,13 +114,7 @@ class FakeRepository private constructor() : AutoCloseable {
     }
 
     companion object {
-        fun initBare(): FakeRepository =
-            FakeRepository()
-                .apply {
-                    git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-                    git(directory = root, "init", "--quiet", "--initial-branch=main", staging.path)
-                    git(directory = staging, "remote", "add", "origin", origin.path)
-                }
+        fun initBare(): FakeRepository = FakeRepository()
     }
 }
 
