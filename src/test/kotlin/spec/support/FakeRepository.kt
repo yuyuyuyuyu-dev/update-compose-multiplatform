@@ -14,16 +14,10 @@ class GitEntry(
 )
 
 open class FakeRepository protected constructor() : AutoCloseable {
-    private val root: File = Files.createTempDirectory("repository").toFile()
-    private val origin: File = root.resolve("origin.git")
+    protected val root: File = Files.createTempDirectory("repository").toFile()
+    protected val origin: File = root.resolve("origin.git")
     protected val staging: File = root.resolve("staging")
     private var firstCommit: String? = null
-
-    init {
-        git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
-        git(directory = root, "init", "--quiet", "--initial-branch=main", staging.path)
-        git(directory = staging, "remote", "add", "origin", origin.path)
-    }
 
     fun add(vararg entries: GitEntry): FakeRepository {
         entries.forEach { entry ->
@@ -114,7 +108,13 @@ open class FakeRepository protected constructor() : AutoCloseable {
     }
 
     companion object {
-        fun initBare(): FakeRepository = FakeRepository()
+        fun initBare(): FakeRepository =
+            FakeRepository()
+                .apply {
+                    git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+                    git(directory = root, "init", "--quiet", "--initial-branch=main", staging.path)
+                    git(directory = staging, "remote", "add", "origin", origin.path)
+                }
     }
 }
 

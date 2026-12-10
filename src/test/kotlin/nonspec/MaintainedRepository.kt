@@ -37,6 +37,12 @@ class MaintainedRepository private constructor() : FakeRepository() {
     }
 
     companion object {
-        fun initBare(): MaintainedRepository = MaintainedRepository()
+        fun initBare(): MaintainedRepository =
+            MaintainedRepository()
+                .apply {
+                    git(directory = root, "init", "--quiet", "--bare", "--initial-branch=main", origin.path)
+                    git(directory = root, "init", "--quiet", "--initial-branch=main", staging.path)
+                    git(directory = staging, "remote", "add", "origin", origin.path)
+                }
     }
 }
