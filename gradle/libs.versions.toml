@@ -15,5 +15,5 @@ tomlj = "org.tomlj:tomlj:2.2.0"
 [plugins]
 detekt = "io.gitlab.arturbosch.detekt:1.23.8"
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-ktlint = "org.jlleitschuh.gradle.ktlint:14.2.0"
+ktlint = "org.jlleitschuh.gradle.ktlint:15.0.1"
 versionCatalogUpdate = "nl.littlerobots.version-catalog-update:1.1.2"
