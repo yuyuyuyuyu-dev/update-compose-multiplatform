@@ -151,6 +151,39 @@ class ThrottlingTest {
     }
 
     @Test
+    fun `should send one request at a time to a Maven repository after it refuses a request as too many`() {
+        // Arrange
+        val libraries = (1..10).map { "com.example:library$it" }
+        repository
+            .add(
+                GitEntry(
+                    path = CATALOG,
+                    body =
+                        buildString {
+                            appendLine("[libraries]")
+                            libraries.forEachIndexed { index, coordinates -> appendLine("library$index = \"$coordinates:1.0.0\"") }
+                            appendLine()
+                            appendLine("[plugins]")
+                            appendLine("composeMultiplatform = \"org.jetbrains.compose:1.10.1\"")
+                        },
+                ),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        libraries.forEach { mavenServer.publish(coordinates = it, version = "1.0.0") }
+        ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsInAll = 8).use { mavenProxy ->
+            val update = updateJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+
+            // Act
+            val updated = update.run()
+
+            // Assert
+            assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+            assertEquals(expected = 1, actual = mavenProxy.mostRequestsAtOnceRefusedAfterFirstRefusal)
+        }
+    }
+
+    @Test
     fun `should fail after ten attempts when a Maven repository keeps refusing requests as too many`() {
         // Arrange
         repository

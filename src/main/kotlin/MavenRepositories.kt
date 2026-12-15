@@ -1,10 +1,12 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 import java.net.HttpURLConnection
+import java.net.http.HttpClient
 import java.net.http.HttpResponse
 import java.util.concurrent.Executors
 
 private const val MOST_REQUESTS_AT_ONCE = 4
+private val redirections = HttpURLConnection.HTTP_MULT_CHOICE until HttpURLConnection.HTTP_BAD_REQUEST
 private val metadataVersion = Regex("""<version>\s*([^<\s]+)\s*</version>""")
 
 class MavenRepositories(
@@ -17,14 +19,14 @@ class MavenRepositories(
             val responses =
                 modules.associateWith { module ->
                     urls.map { url ->
-                        requestSenders.submit<HttpResponse<String>> {
-                            sendRetryingWhenThrottled(request = get(url = "$url/${module.metadataPath}"), logDestination = logDestination)
+                        requestSenders.submit<HttpResponse<String>?> {
+                            answerUnlessForwardedToAnother(repositoryUrl = url, path = module.metadataPath)
                         }
                     }
                 }
             return responses.mapValues { (module, futures) ->
                 futures
-                    .map { it.get() }
+                    .mapNotNull { it.get() }
                     .flatMap { response -> versions(module = module, response = response) }
                     .toSet()
             }
@@ -39,10 +41,8 @@ class MavenRepositories(
     ): String? =
         urls.firstNotNullOfOrNull { url ->
             val response =
-                sendRetryingWhenThrottled(
-                    request = get(url = "$url/${module.pomPath(version = version)}"),
-                    logDestination = logDestination,
-                )
+                answerUnlessForwardedToAnother(repositoryUrl = url, path = module.pomPath(version = version))
+                    ?: return@firstNotNullOfOrNull null
             when (response.statusCode()) {
                 HttpURLConnection.HTTP_OK -> {
                     response.body()
@@ -57,6 +57,29 @@ class MavenRepositories(
                 }
             }
         }
+
+    private fun answerUnlessForwardedToAnother(
+        repositoryUrl: String,
+        path: String,
+    ): HttpResponse<String>? {
+        val response =
+            sendRetryingWhenThrottled(
+                request = get(url = "$repositoryUrl/$path"),
+                logDestination = logDestination,
+                redirects = HttpClient.Redirect.NEVER,
+            )
+        val location = response.headers().firstValue("Location").orElse(null)
+        if (response.statusCode() !in redirections || location == null) {
+            return response
+        }
+        val target = response.uri().resolve(location).toString()
+        val askedAnyway = urls.any { it != repositoryUrl && target == "$it/$path" }
+        return if (askedAnyway) {
+            null
+        } else {
+            sendRetryingWhenThrottled(request = get(url = target), logDestination = logDestination)
+        }
+    }
 
     private fun versions(
         module: Module,

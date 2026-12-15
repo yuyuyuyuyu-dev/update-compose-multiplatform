@@ -9,6 +9,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val HTTP_TOO_MANY_REQUESTS = 429
@@ -17,6 +18,7 @@ private const val HANDLING_MILLIS = 50L
 class ThrottlingProxy private constructor(
     targetUrl: String,
     private val refusalsOfEachRequest: Int,
+    private val refusalsInAll: Int,
     private val retryAfterSeconds: Long,
 ) : AutoCloseable {
     private val targetOrigin = URI(targetUrl).resolve("/").toString().removeSuffix("/")
@@ -26,8 +28,14 @@ class ThrottlingProxy private constructor(
     private val requestCounts = ConcurrentHashMap<String, Int>()
     private val requestsInFlight = AtomicInteger()
     private val mostRequestsInFlight = AtomicInteger()
+    private val refusalsGiven = AtomicInteger()
+    private val refusalAnswered = AtomicBoolean()
+    private val laterRefusedRequestsInFlight = AtomicInteger()
+    private val mostLaterRefusedRequestsInFlight = AtomicInteger()
 
     val mostRequestsAtOnce: Int get() = mostRequestsInFlight.get()
+
+    val mostRequestsAtOnceRefusedAfterFirstRefusal: Int get() = mostLaterRefusedRequestsInFlight.get()
 
     fun proxied(url: String): String = server.url + url.removePrefix(targetOrigin)
 
@@ -44,27 +52,38 @@ class ThrottlingProxy private constructor(
     companion object {
         fun start(
             targetUrl: String,
-            refusalsOfEachRequest: Int,
+            refusalsOfEachRequest: Int = 0,
+            refusalsInAll: Int = 0,
             retryAfterSeconds: Long = 0,
         ): ThrottlingProxy =
             ThrottlingProxy(
                 targetUrl = targetUrl,
                 refusalsOfEachRequest = refusalsOfEachRequest,
+                refusalsInAll = refusalsInAll,
                 retryAfterSeconds = retryAfterSeconds,
             ).apply { server.start() }
     }
 
     private fun handle(exchange: HttpExchange) {
         val count = requestCounts.merge("${exchange.requestMethod} ${exchange.requestURI}", 1, Int::plus) ?: 1
+        val refused = count <= refusalsOfEachRequest || refusalsGiven.incrementAndGet() <= refusalsInAll
+        val laterRefused = refused && refusalAnswered.get()
         mostRequestsInFlight.accumulateAndGet(requestsInFlight.incrementAndGet(), ::maxOf)
+        if (laterRefused) {
+            mostLaterRefusedRequestsInFlight.accumulateAndGet(laterRefusedRequestsInFlight.incrementAndGet(), ::maxOf)
+        }
         val response =
             try {
                 Thread.sleep(HANDLING_MILLIS)
-                if (count <= refusalsOfEachRequest) null else forward(exchange = exchange)
+                if (refused) null else forward(exchange = exchange)
             } finally {
                 requestsInFlight.decrementAndGet()
+                if (laterRefused) {
+                    laterRefusedRequestsInFlight.decrementAndGet()
+                }
             }
         if (response == null) {
+            refusalAnswered.set(true)
             exchange.responseHeaders.add("Retry-After", retryAfterSeconds.toString())
             exchange.sendResponseHeaders(HTTP_TOO_MANY_REQUESTS, -1)
         } else {
