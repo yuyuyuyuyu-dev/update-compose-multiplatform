@@ -45,7 +45,7 @@ Add the following file to your repository as `.github/workflows/update-compose-m
 name: Update Compose Multiplatform
 on:
   schedule:
-    - cron: "31 7 * * *"
+    - cron: "<minute> <hour> * * *"
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -61,12 +61,13 @@ jobs:
 
 In the file, replace:
 
+- `<minute>` and `<hour>` with a time in UTC that you pick at random, not at the top of the hour. When many repositories run at the same time, Maven Central refuses their requests, and the run can fail.
 - `<version>` with the version of this workflow to use, such as `v1`.
 - `<PULL_REQUEST_APP_CLIENT_ID>` and `<PULL_REQUEST_APP_PRIVATE_KEY>` with the names of your variable and your secret.
 
 The `contents: read` permission lets the job that updates the lock files check out your repository.
 
-The file runs the workflow every day at 7:31 UTC. To run it at another time, see how to write the schedule in [the GitHub Actions documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+The file runs the workflow once a day. To run it on another schedule, see how to write the schedule in [the GitHub Actions documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
 ### Options
 
