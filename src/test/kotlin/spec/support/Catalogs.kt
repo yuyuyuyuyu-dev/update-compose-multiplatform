@@ -11,11 +11,11 @@ fun catalog(
         appendLine("ktor = \"$ktor\"")
         appendLine()
         appendLine("[libraries]")
-        appendLine("ktor-client-core = { module = \"io.ktor:ktor-client-core\", version.ref = \"ktor\" }")
+        appendLine("""ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }""")
         okio?.let { appendLine("okio = \"com.squareup.okio:okio:$it\"") }
         appendLine()
         appendLine("[plugins]")
-        appendLine("composeMultiplatform = { id = \"org.jetbrains.compose\", version.ref = \"composeMultiplatform\" }")
+        appendLine("""composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }""")
     }
 
 fun everyLibraryGroup(

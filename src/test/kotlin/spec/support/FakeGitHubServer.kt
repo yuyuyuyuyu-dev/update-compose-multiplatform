@@ -215,7 +215,7 @@ class FakeGitHubServer private constructor() : AutoCloseable {
         }
 
     private fun mutationName(json: JsonObject): String =
-        Regex("\\{\\s*(\\w+)\\(")
+        Regex("""\{\s*(\w+)\(""")
             .find(json.text(name = "query"))
             ?.groupValues
             ?.get(1)

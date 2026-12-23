@@ -180,7 +180,7 @@ class HandoverTest {
         // Act
         val updated = update.run()
         publishPaths.editHandover {
-            it.replace("{\"$CATALOG\":", "{\".github/workflows/ci.yml\":\"Planted\",\"$CATALOG\":")
+            it.replace("""{"$CATALOG":""", """{".github/workflows/ci.yml":"Planted","$CATALOG":""")
         }
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
