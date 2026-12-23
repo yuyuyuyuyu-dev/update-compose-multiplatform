@@ -28,12 +28,9 @@ detekt {
     buildUponDefaultConfig = true
 }
 
-tasks
-    .withType<io.gitlab.arturbosch.detekt.Detekt>()
-    .configureEach {
-        jvmTarget = "22"
-        jdkHome.unsetConvention()
-    }
+tasks.detekt {
+    dependsOn(tasks.detektMain, tasks.detektTest)
+}
 
 ktlint {
     version = libs.versions.ktlintCli.get()

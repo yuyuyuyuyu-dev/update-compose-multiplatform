@@ -126,7 +126,7 @@ class ChangedFilesTest {
                 GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
                 GitEntry(
                     path = "gradlew",
-                    body = gradlew.script + "Path(\"README.md\").write_text(\"Written by gradlew\\n\")\n",
+                    body = gradlew.script + """Path("README.md").write_text("Written by gradlew\n")""" + "\n",
                     executable = true,
                 ),
             )
