@@ -14,4 +14,4 @@ jobs:
       - name: Check out the release
         uses: actions/checkout@v7
       - name: Move the major tag
-        run: ./gradlew --quiet run --args=move-major-tag
+        run: ./gradlew --quiet --project-dir launcher run --args=move-major-tag

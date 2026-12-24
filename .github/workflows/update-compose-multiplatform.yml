@@ -64,7 +64,7 @@ jobs:
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
         working-directory: .update-compose-multiplatform
-        run: ./gradlew --quiet run --args=update
+        run: ./gradlew --quiet --project-dir launcher run --args=update
       - name: Hand over the updates
         uses: actions/upload-artifact@v7
         with:
@@ -118,4 +118,4 @@ jobs:
           TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         working-directory: .update-compose-multiplatform
-        run: ./gradlew --quiet run --args=publish
+        run: ./gradlew --quiet --project-dir launcher run --args=publish

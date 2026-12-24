@@ -1,18 +1,12 @@
 plugins {
-    application
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.versionCatalogUpdate)
 }
 
-application {
-    mainClass = "dev.yuyuyuyuyu.updatecomposemultiplatform.MainKt"
-}
-
 dependencies {
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.tomlj)
+    implementation(libs.bundles.tool)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlin.test.junit5)

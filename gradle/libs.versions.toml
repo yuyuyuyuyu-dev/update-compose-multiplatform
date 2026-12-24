@@ -12,6 +12,12 @@ kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlintCli" }
 tomlj = "org.tomlj:tomlj:2.2.0"
 
+[bundles]
+tool = [
+    "kotlinx-serialization-json",
+    "tomlj",
+]
+
 [plugins]
 detekt = "dev.detekt:2.0.0-alpha.8"
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
