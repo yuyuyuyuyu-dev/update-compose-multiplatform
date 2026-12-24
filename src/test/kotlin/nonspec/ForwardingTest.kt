@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -42,22 +43,23 @@ class ForwardingTest {
     private val centralUrl = mavenServer.urls.first()
 
     @Test
-    fun `should ask a Maven repository once in each job for a library that another repository forwards to it`() {
+    fun `should ask a Maven repository once for a library that another repository forwards to it`() {
         // Arrange
         commitCatalogWithKtor320()
         ThrottlingProxy.start(targetUrl = centralUrl).use { centralProxy ->
             ForwardingRepository.start(forwardTo = centralProxy.proxied(url = centralUrl)).use { pluginPortal ->
 
                 // Act
-                val (updated, published) =
+                val (lookedUp, updated, published) =
                     runJobs(mavenRepositoryUrls = listOf(centralProxy.proxied(url = centralUrl), pluginPortal.url))
 
                 // Assert
+                assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
                 assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
                 assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
                 assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
                 assertEquals(
-                    expected = 2,
+                    expected = 1,
                     actual = centralProxy.requestCount(method = "GET", url = "$centralUrl/io/ktor/ktor-client-core/maven-metadata.xml"),
                 )
             }
@@ -71,9 +73,10 @@ class ForwardingTest {
         ForwardingRepository.start(forwardTo = centralUrl).use { pluginPortal ->
 
             // Act
-            val (updated, published) = runJobs(mavenRepositoryUrls = listOf(pluginPortal.url))
+            val (lookedUp, updated, published) = runJobs(mavenRepositoryUrls = listOf(pluginPortal.url))
 
             // Assert
+            assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
             assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
             assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
             assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
@@ -91,23 +94,26 @@ class ForwardingTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
     }
 
-    private fun runJobs(mavenRepositoryUrls: List<String>): Pair<Result<Unit>, Result<Unit>> {
+    private fun runJobs(mavenRepositoryUrls: List<String>): Triple<Result<Unit>, Result<Unit>, Result<Unit>> {
         val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenRepositoryUrls)
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookedUp =
+            LookUpJob(runnerPaths = runner.paths(workspace = lookUpWorkspace), versionSources = versionSources, logDestination = runner.log)
+                .run()
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
-        val updated =
-            UpdateJob(runnerPaths = runner.paths(workspace = updateWorkspace), versionSources = versionSources, logDestination = runner.log)
-                .run()
+        val updated = UpdateJob(runnerPaths = runner.paths(workspace = updateWorkspace), logDestination = runner.log).run()
         val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val published =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint =
                     GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY),
                 logDestination = runner.log,
             ).run(token = "fake-app-token", appSlug = "fake-app")
-        return updated to published
+        return Triple(first = lookedUp, second = updated, third = published)
     }
 }

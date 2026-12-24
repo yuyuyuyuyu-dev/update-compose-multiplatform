@@ -25,19 +25,24 @@ concurrency:
   group: chore/update-dependencies
   cancel-in-progress: false
 jobs:
-  update-dependencies:
-    name: Update the dependencies
+  look-up-versions:
+    name: Look up the versions
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      release: ${{ steps.release.outputs.release }}
+      commit: ${{ steps.repository.outputs.commit }}
+      versions-artifact-id: ${{ steps.versions.outputs.artifact-id }}
     steps:
       - name: Check out the repository
+        id: repository
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - &download-the-tool
-        name: Download the tool
+      - name: Find the release of this workflow
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ job.workflow_repository }}
@@ -54,7 +59,45 @@ jobs:
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
             exit 1
           fi
-          gh release download "$release" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Download the tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ job.workflow_repository }}
+          RELEASE: ${{ steps.release.outputs.release }}
+        run: gh release download "$RELEASE" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
+      - name: Look up the versions
+        env:
+          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
+          AUTO_MERGE: ${{ inputs.auto-merge }}
+          AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" look-up
+      - name: Hand over the versions
+        id: versions
+        uses: actions/upload-artifact@v7
+        with:
+          name: available-versions
+          path: ${{ runner.temp }}/available-versions.json
+          retention-days: 1
+  update-dependencies:
+    name: Update the dependencies
+    needs: look-up-versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.look-up-versions.outputs.commit }}
+          persist-credentials: false
+      - &download-the-tool
+        name: Download the tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ job.workflow_repository }}
+          RELEASE: ${{ needs.look-up-versions.outputs.release }}
+        run: gh release download "$RELEASE" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
       - name: Set up the JDK
         uses: actions/setup-java@v6
         with:
@@ -71,6 +114,12 @@ jobs:
             ~/.gradle/wrapper
           key: update-compose-multiplatform-update-dependencies-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
           restore-keys: update-compose-multiplatform-update-dependencies-${{ runner.os }}-
+      - &receive-the-versions
+        name: Receive the versions
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.look-up-versions.outputs.versions-artifact-id }}
+          path: ${{ runner.temp }}
       - name: Update the dependencies
         env:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
@@ -85,7 +134,7 @@ jobs:
           retention-days: 1
   publish-updates:
     name: Publish the updates
-    needs: update-dependencies
+    needs: [look-up-versions, update-dependencies]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -103,6 +152,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ steps.app-token.outputs.token }}
       - *download-the-tool
+      - *receive-the-versions
       - name: Receive the updates
         uses: actions/download-artifact@v8
         with:

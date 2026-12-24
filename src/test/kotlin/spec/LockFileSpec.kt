@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -59,12 +60,19 @@ class LockFileSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -72,16 +80,18 @@ class LockFileSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
@@ -120,12 +130,19 @@ class LockFileSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -133,16 +150,18 @@ class LockFileSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(

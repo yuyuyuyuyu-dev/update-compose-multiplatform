@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -58,12 +59,19 @@ class AutoMergeSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -71,12 +79,13 @@ class AutoMergeSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run(autoMerge = "squash", autoMergeUpdateTypes = "major,minor,patch")
         val updated = update.run(autoMerge = "squash", autoMergeUpdateTypes = "major,minor,patch")
         val published =
             publish.run(
@@ -87,6 +96,7 @@ class AutoMergeSpec {
             )
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = "squash", actual = gitHubServer.pullRequest(head = AUTO_MERGE_BRANCH).autoMerge)
@@ -111,12 +121,19 @@ class AutoMergeSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -124,16 +141,18 @@ class AutoMergeSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run(autoMerge = "squash", autoMergeUpdateTypes = "patch")
         val updated = update.run(autoMerge = "squash", autoMergeUpdateTypes = "patch")
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app", autoMerge = "squash", autoMergeUpdateTypes = "patch")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertNull(actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge)
@@ -160,12 +179,19 @@ class AutoMergeSpec {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "4.0.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -173,12 +199,13 @@ class AutoMergeSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run(autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
         val updated = update.run(autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
         val published =
             publish.run(
@@ -189,6 +216,7 @@ class AutoMergeSpec {
             )
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
