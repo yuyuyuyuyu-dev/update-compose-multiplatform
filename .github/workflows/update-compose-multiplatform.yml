@@ -36,13 +36,18 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - name: Check out the tool
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .update-compose-multiplatform
-          persist-credentials: false
+      - name: Download the tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ job.workflow_repository }}
+          COMMIT: ${{ job.workflow_sha }}
+        run: |
+          release="$(git ls-remote --tags "$GITHUB_SERVER_URL/$REPOSITORY" | sed -nE "s#^${COMMIT}[[:space:]]+refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)(\^\{\})?\$#\1#p" | tail -n 1)"
+          if [ -z "$release" ]; then
+            echo "::error::Use a released version of this workflow, because $COMMIT is not released."
+            exit 1
+          fi
+          gh release download "$release" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
       - name: Set up the JDK
         uses: actions/setup-java@v6
         with:
@@ -51,6 +56,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Cache the Gradle dependencies
+        if: ${{ hashFiles('**/kotlin-js-store/**') != '' }}
         uses: actions/cache@v6
         with:
           path: |
@@ -63,8 +69,7 @@ jobs:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
-        working-directory: .update-compose-multiplatform
-        run: ./gradlew --quiet run --args=update
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update
       - name: Hand over the updates
         uses: actions/upload-artifact@v7
         with:
@@ -90,26 +95,23 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ steps.app-token.outputs.token }}
-      - name: Check out the tool
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .update-compose-multiplatform
-          persist-credentials: false
+      - name: Download the tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ job.workflow_repository }}
+          COMMIT: ${{ job.workflow_sha }}
+        run: |
+          release="$(git ls-remote --tags "$GITHUB_SERVER_URL/$REPOSITORY" | sed -nE "s#^${COMMIT}[[:space:]]+refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)(\^\{\})?\$#\1#p" | tail -n 1)"
+          if [ -z "$release" ]; then
+            echo "::error::Use a released version of this workflow, because $COMMIT is not released."
+            exit 1
+          fi
+          gh release download "$release" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
       - name: Receive the updates
         uses: actions/download-artifact@v8
         with:
           name: updates
           path: ${{ runner.temp }}
-      - name: Cache the Gradle dependencies of the tool
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: update-compose-multiplatform-publish-updates-${{ runner.os }}-${{ hashFiles('.update-compose-multiplatform/**/*.gradle*', '.update-compose-multiplatform/**/gradle-wrapper.properties', '.update-compose-multiplatform/**/libs.versions.toml') }}
-          restore-keys: update-compose-multiplatform-publish-updates-${{ runner.os }}-
       - name: Publish the updates
         env:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
@@ -117,5 +119,4 @@ jobs:
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
           TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-        working-directory: .update-compose-multiplatform
-        run: ./gradlew --quiet run --args=publish
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" publish

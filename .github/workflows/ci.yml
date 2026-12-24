@@ -52,3 +52,5 @@ jobs:
           compose-multiplatform: true
       - name: Run the tests
         run: ./gradlew test
+      - name: Build the JAR
+        run: ./gradlew shadowJar

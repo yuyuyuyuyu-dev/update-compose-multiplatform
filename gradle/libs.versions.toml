@@ -16,4 +16,5 @@ tomlj = "org.tomlj:tomlj:2.2.0"
 detekt = "dev.detekt:2.0.0-alpha.8"
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktlint = "org.jlleitschuh.gradle.ktlint:15.0.1"
+shadow = "com.gradleup.shadow:9.6.1"
 versionCatalogUpdate = "nl.littlerobots.version-catalog-update:1.1.3"
