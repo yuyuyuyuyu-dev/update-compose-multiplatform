@@ -2,16 +2,24 @@ name: Release
 on:
   release:
     types:
-      - released
+      - published
 permissions: {}
 jobs:
-  move-major-tag:
-    name: Move the major tag
+  release:
+    name: Attach the JAR and move the major tag
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - name: Check out the release
         uses: actions/checkout@v7
+      - name: Build the JAR
+        run: ./gradlew shadowJar
+      - name: Attach the JAR to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE" build/libs/update-compose-multiplatform-all.jar --clobber
       - name: Move the major tag
-        run: ./gradlew --quiet run --args=move-major-tag
+        if: ${{ !github.event.release.prerelease }}
+        run: java -jar build/libs/update-compose-multiplatform-all.jar move-major-tag

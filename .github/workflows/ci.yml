@@ -52,3 +52,17 @@ jobs:
           compose-multiplatform: true
       - name: Run the tests
         run: ./gradlew test
+  jar:
+    name: Build the JAR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up the JDK and Gradle
+        uses: yuyuyuyuyu-dev/repo-config/.github/actions/setup-jdk-and-gradle@main
+      - name: Build the JAR
+        run: ./gradlew shadowJar

@@ -94,7 +94,7 @@ with:
 | `auto-merge-update-types`       |           | The update types to enable auto-merge for, separated by commas: `major`, `minor` and `patch`. Required unless `auto-merge` is `disable`.                                                                                                                                                  |
 | `project-directories-to-update` | `.`       | The directories of the Compose Multiplatform projects to keep up to date, one on each line, relative to the root of your repository. Set it when a project is not at the root, or when your repository has more than one. The updates of all the projects go into the same pull requests. |
 | `jdk-distribution`              | `zulu`    | The JDK distribution to run Gradle on, as [actions/setup-java](https://github.com/actions/setup-java) names it. The default matches the Compose Multiplatform project wizard.                                                                                                             |
-| `jdk-version`                   | `21`      | The JDK version to run Gradle on. It must be 17 or later, because the workflow runs its own Gradle build on it too.                                                                                                                                                                       |
+| `jdk-version`                   | `21`      | The JDK version to run Gradle on. It must be 17 or later, because the workflow runs its own tool on it too.                                                                                                                                                                               |
 
 ### Secrets
 
