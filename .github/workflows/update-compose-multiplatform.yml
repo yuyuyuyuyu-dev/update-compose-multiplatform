@@ -44,10 +44,10 @@ jobs:
         run: |
           set -o pipefail
           release="$(
-            gh api --paginate "repos/$REPOSITORY/tags" |
-              jq -r '.[] | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+"))) | .name' |
-              sort |
-              head -n 1
+            gh api --paginate "repos/$REPOSITORY/tags" \
+              | jq -r '.[] | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+"))) | .name' \
+              | sort \
+              | head -n 1
           )"
           if [ -z "$release" ]; then
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
@@ -109,10 +109,10 @@ jobs:
         run: |
           set -o pipefail
           release="$(
-            gh api --paginate "repos/$REPOSITORY/tags" |
-              jq -r '.[] | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+"))) | .name' |
-              sort |
-              head -n 1
+            gh api --paginate "repos/$REPOSITORY/tags" \
+              | jq -r '.[] | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+"))) | .name' \
+              | sort \
+              | head -n 1
           )"
           if [ -z "$release" ]; then
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
