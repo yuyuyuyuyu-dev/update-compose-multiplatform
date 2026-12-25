@@ -42,7 +42,7 @@ jobs:
           REPOSITORY: ${{ job.workflow_repository }}
           COMMIT: ${{ job.workflow_sha }}
         run: |
-          release="$(git ls-remote --tags "$GITHUB_SERVER_URL/$REPOSITORY" | sed -nE "s#^${COMMIT}[[:space:]]+refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)(\^\{\})?\$#\1#p" | tail -n 1)"
+          release="$(git ls-remote --tags "$GITHUB_SERVER_URL/$REPOSITORY" | sed -nE "s#^${COMMIT}[[:space:]]+refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)(\^\{\})?\$#\1#p" | head -n 1)"
           if [ -z "$release" ]; then
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
             exit 1
@@ -101,7 +101,7 @@ jobs:
           REPOSITORY: ${{ job.workflow_repository }}
           COMMIT: ${{ job.workflow_sha }}
         run: |
-          release="$(git ls-remote --tags "$GITHUB_SERVER_URL/$REPOSITORY" | sed -nE "s#^${COMMIT}[[:space:]]+refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)(\^\{\})?\$#\1#p" | tail -n 1)"
+          release="$(git ls-remote --tags "$GITHUB_SERVER_URL/$REPOSITORY" | sed -nE "s#^${COMMIT}[[:space:]]+refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)(\^\{\})?\$#\1#p" | head -n 1)"
           if [ -z "$release" ]; then
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
             exit 1
