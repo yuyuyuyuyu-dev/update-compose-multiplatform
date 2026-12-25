@@ -7,7 +7,6 @@ import java.io.File
 
 class UpdateJob(
     private val runnerPaths: RunnerPaths,
-    private val versionSources: VersionSources,
     private val logDestination: Appendable,
 ) {
     private val workspace = Workspace(root = runnerPaths.workspace)
@@ -25,24 +24,28 @@ class UpdateJob(
                     autoMergeUpdateTypes = autoMergeUpdateTypes,
                     workspace = workspace,
                 )
+            val availableVersions = AvailableVersions.readFrom(file = runnerPaths.temp.resolve(AVAILABLE_VERSIONS_FILE))
             val planner =
-                Planner(settings = settings, versionSources = versionSources, workspace = workspace, logDestination = logDestination)
-            val baseCommit = workspace.git("rev-parse", "HEAD")
+                Planner(
+                    settings = settings,
+                    availableVersions = availableVersions,
+                    workspace = workspace,
+                    logDestination = logDestination,
+                )
             val branches = planner.branchUpdates().filter { it.isPlanned }
             val handover =
                 buildJsonObject {
-                    put("base", baseCommit)
-                    put(
-                        "branches",
-                        buildJsonObject {
-                            branches.forEach { branch ->
-                                put(
-                                    branch.name,
-                                    updateBranch(settings = settings, planner = planner, baseCommit = baseCommit, update = branch),
-                                )
-                            }
-                        },
-                    )
+                    branches.forEach { branch ->
+                        put(
+                            branch.name,
+                            updateBranch(
+                                settings = settings,
+                                planner = planner,
+                                baseCommit = availableVersions.baseCommit,
+                                update = branch,
+                            ),
+                        )
+                    }
                 }
             File(runnerPaths.temp, HANDOVER_FILE).writeText(handover.toString())
         }

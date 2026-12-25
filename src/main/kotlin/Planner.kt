@@ -1,19 +1,8 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 const val COMPOSE_NAME = "Compose Multiplatform"
-private const val COMPOSE_PLUGIN_ID = "org.jetbrains.compose"
 private const val MANUAL_MERGE_BRANCH = "chore/update-dependencies"
 private const val AUTO_MERGE_BRANCH = "chore/update-dependencies-auto-merge"
-private val composeModules =
-    listOf(
-        "org.jetbrains.compose:compose-gradle-plugin",
-        "org.jetbrains.compose.components:components-*",
-    )
-private val pinnedLibraries =
-    setOf(
-        "org.jetbrains.compose.material:material-icons-core",
-        "org.jetbrains.compose.material:material-icons-extended",
-    )
 
 class UpdateUnit(
     val name: String,
@@ -41,7 +30,7 @@ class BranchUpdate(
 
 class Planner(
     private val settings: Settings,
-    private val versionSources: VersionSources,
+    private val availableVersions: AvailableVersions,
     private val workspace: Workspace,
     private val logDestination: Appendable,
 ) {
@@ -73,32 +62,25 @@ class Planner(
                 if (changes.isEmpty()) {
                     workspace.file(path = project.catalogPath).readText()
                 } else {
-                    val catalog = versionCatalog(project = project)
+                    val catalog = versionCatalog(project = project, workspace = workspace)
                     changes.forEach { catalog.set(slot = it.slot, version = it.to) }
                     catalog.text()
                 }
             project.catalogPath to text
         }
 
-    private fun versionCatalog(project: Project): VersionCatalog = VersionCatalog(file = workspace.file(path = project.catalogPath))
-
     private fun plan(): List<UpdateUnit> {
-        val changelog = Changelog(text = fetch(url = versionSources.changelogUrl, logDestination = logDestination))
+        val changelog = Changelog(text = availableVersions.changelog)
         val groups = changelog.libraryGroups()
-        val catalogs = settings.projects.associateWith { versionCatalog(project = it) }
-        val composeSlots =
-            catalogs.mapValues { (_, catalog) ->
-                catalog.slots.filter { slot -> slot.modules.any { composeKind(module = it, groups = groups) != null } }
-            }
+        val catalogSlots = CatalogSlots(projects = settings.projects, groups = groups, workspace = workspace)
         val composeUnits =
-            composeSlots.mapNotNull { (project, slots) ->
+            catalogSlots.pairedWithCompose.mapNotNull { (project, slots) ->
                 composeUnit(project = project, slots = slots, changelog = changelog, groups = groups)
             }
-        val otherSlots = catalogs.mapValues { (project, catalog) -> catalog.slots - composeSlots.getValue(project).toSet() }
-        val versions =
-            MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination)
-                .versions(modules = otherSlots.values.flatten().flatMap { it.modules }.distinct())
-        val otherUnits = otherSlots.flatMap { (project, slots) -> otherUnits(project = project, slots = slots, versions = versions) }
+        val otherUnits =
+            catalogSlots.notPairedWithCompose.flatMap { (project, slots) ->
+                otherUnits(project = project, slots = slots, versions = availableVersions.ofModules)
+            }
         return sameUpdatesMerged(units = composeUnits + otherUnits)
     }
 
@@ -180,19 +162,3 @@ private fun sameUpdatesMerged(units: List<UpdateUnit>): List<UpdateUnit> =
             val first = same.first()
             UpdateUnit(name = first.name, from = first.from, to = first.to, changes = same.flatMap { it.changes })
         }
-
-private fun composeKind(
-    module: Module,
-    groups: List<LibraryGroup>,
-): String? =
-    when {
-        module.isPlugin -> if (module.coordinates == COMPOSE_PLUGIN_ID) COMPOSE_NAME else null
-        composeModules.any { matches(coordinates = module.coordinates, pattern = it) } -> COMPOSE_NAME
-        module.coordinates in pinnedLibraries -> null
-        else -> groups.firstOrNull { matches(coordinates = module.coordinates, pattern = it.coordinates) }?.name
-    }
-
-private fun matches(
-    coordinates: String,
-    pattern: String,
-): Boolean = if (pattern.endsWith("*")) coordinates.startsWith(pattern.dropLast(1)) else coordinates == pattern

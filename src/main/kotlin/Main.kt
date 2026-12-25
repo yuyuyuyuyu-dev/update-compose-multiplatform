@@ -26,8 +26,17 @@ fun main(arguments: Array<String>) {
         environment["PROJECT_DIRECTORIES_TO_UPDATE"].orEmpty().lines().map(String::trim).filter(String::isNotEmpty)
     val result =
         when (arguments.single()) {
+            "look-up" -> {
+                LookUpJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out)
+                    .run(
+                        projectDirectoriesToUpdate = projectDirectoriesToUpdate,
+                        autoMerge = environment["AUTO_MERGE"],
+                        autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
+                    )
+            }
+
             "update" -> {
-                UpdateJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out)
+                UpdateJob(runnerPaths = runnerPaths, logDestination = System.out)
                     .run(
                         projectDirectoriesToUpdate = projectDirectoriesToUpdate,
                         autoMerge = environment["AUTO_MERGE"],
@@ -44,7 +53,7 @@ fun main(arguments: Array<String>) {
                     )
                 PublishJob(
                     runnerPaths = runnerPaths,
-                    versionSources = versionSources,
+                    mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                     gitHubEndpoint = gitHubEndpoint,
                     logDestination = System.out,
                 )
@@ -62,7 +71,7 @@ fun main(arguments: Array<String>) {
             }
 
             else -> {
-                error("Pass update, publish or move-major-tag.")
+                error("Pass look-up, update, publish or move-major-tag.")
             }
         }
     result.onFailure { println(it.message) }

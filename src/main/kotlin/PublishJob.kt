@@ -1,14 +1,13 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 class PublishJob(
     private val runnerPaths: RunnerPaths,
-    private val versionSources: VersionSources,
+    private val mavenRepositoryUrls: List<String>,
     private val gitHubEndpoint: GitHubEndpoint,
     private val logDestination: Appendable,
 ) {
@@ -34,19 +33,27 @@ class PublishJob(
                     autoMergeUpdateTypes = autoMergeUpdateTypes,
                     workspace = workspace,
                 )
+            val availableVersions = AvailableVersions.readFrom(file = runnerPaths.temp.resolve(AVAILABLE_VERSIONS_FILE))
+            if (workspace.git("rev-parse", "HEAD") != availableVersions.baseCommit) {
+                logDestination.appendLine(
+                    "::warning::The default branch moved while the lock files were being updated, " +
+                        "so nothing is published. The next run updates it.",
+                )
+                return@runningJob
+            }
             Publication(
                 settings = settings,
                 planner =
                     Planner(
                         settings = settings,
-                        versionSources = versionSources,
+                        availableVersions = availableVersions,
                         workspace = workspace,
                         logDestination = logDestination,
                     ),
                 github = github,
                 releaseNotes =
                     ReleaseNotes(
-                        mavenRepositories = MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination),
+                        mavenRepositories = MavenRepositories(urls = mavenRepositoryUrls, logDestination = logDestination),
                         github = github,
                     ),
                 appSlug = appSlug,
@@ -66,46 +73,23 @@ class PublishJob(
         private val catalogPaths = settings.projects.map { it.catalogPath }
 
         fun publish() {
-            val handover = Json.parseToJsonElement(File(runnerPaths.temp, HANDOVER_FILE).readText()).jsonObject
             val baseCommit = workspace.git("rev-parse", "HEAD")
             val branches = planner.branchUpdates()
-            val moved = handover.getValue("base").jsonPrimitive.content != baseCommit
-            val files = if (moved) null else handedOverFiles(branches = branches, handover = handover)
-            when {
-                moved -> {
-                    logDestination.appendLine(
-                        "::warning::The default branch moved while the lock files were being updated, " +
-                            "so nothing is published. The next run updates it.",
-                    )
-                }
-
-                files == null -> {
-                    logDestination.appendLine(
-                        "::warning::The updates changed while the lock files were being updated, " +
-                            "so nothing is published. The next run picks them up.",
-                    )
-                }
-
-                else -> {
-                    val committerEmail = configureCommitter()
-                    branches.forEach { update ->
-                        val pullRequest = github.openPullRequest(branch = update.name, base = base)
-                        if (pullRequest != null && pushedBySomeoneElse(branch = update.name, committerEmail = committerEmail)) {
-                            logDestination.appendLine("Left ${pullRequest.url} as it is, because someone else pushed commits to it.")
-                        } else {
-                            syncBranch(baseCommit = baseCommit, update = update, files = files, pullRequest = pullRequest)
-                        }
-                    }
+            val files = handedOverFiles(branches = branches)
+            val committerEmail = configureCommitter()
+            branches.forEach { update ->
+                val pullRequest = github.openPullRequest(branch = update.name, base = base)
+                if (pullRequest != null && pushedBySomeoneElse(branch = update.name, committerEmail = committerEmail)) {
+                    logDestination.appendLine("Left ${pullRequest.url} as it is, because someone else pushed commits to it.")
+                } else {
+                    syncBranch(baseCommit = baseCommit, update = update, files = files, pullRequest = pullRequest)
                 }
             }
         }
 
-        private fun handedOverFiles(
-            branches: List<BranchUpdate>,
-            handover: JsonObject,
-        ): Map<String, Map<String, String>>? {
+        private fun handedOverFiles(branches: List<BranchUpdate>): Map<String, Map<String, String>> {
             val files =
-                handover.getValue("branches").jsonObject.mapValues { (_, branch) ->
+                Json.parseToJsonElement(File(runnerPaths.temp, HANDOVER_FILE).readText()).jsonObject.mapValues { (_, branch) ->
                     branch.jsonObject.mapValues { it.value.jsonPrimitive.content }
                 }
             val expectedPaths =
@@ -115,14 +99,15 @@ class PublishJob(
             check(wrong.isEmpty()) {
                 "The update job did not hand over just the version catalogs and the lock files for ${listed(items = wrong.toList())}."
             }
-            val planned = branches.filter { it.isPlanned }
-            val matches =
-                files.keys == planned.map { it.name }.toSet() &&
-                    planned.all { update ->
-                        val handedOver = files.getValue(update.name)
-                        planner.catalogs(update = update).all { (path, text) -> handedOver[path] == text }
-                    }
-            return files.takeIf { matches }
+            val planned = branches.filter { it.isPlanned }.associate { it.name to planner.catalogs(update = it) }
+            val unplanned =
+                (planned.keys + files.keys).filter { branch ->
+                    planned[branch] != files[branch]?.filterKeys { it in catalogPaths }
+                }
+            check(unplanned.isEmpty()) {
+                "The update job handed over something other than the planned updates for ${listed(items = unplanned)}."
+            }
+            return files
         }
 
         private fun syncBranch(

@@ -33,7 +33,7 @@ On each run, it reads `gradle/libs.versions.toml` of each project in your defaul
 
 If you already have such an app, for example to enable auto-merge on Renovate pull requests, you can use it here too. To set these up, follow [Authenticating with a GitHub App](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow#authenticating-with-a-github-app) in the GitHub documentation.
 
-The workflow runs `./gradlew` of your project to update the lock files in a job that can only read your repository. The job that holds the token of the app runs none of your build, and takes nothing from the first job but the version catalog and the lock files.
+The workflow runs `./gradlew` of your project to update the lock files in a job that can only read your repository. The job that holds the token of the app runs none of your build, and takes nothing from that job but the version catalog and the lock files.
 
 Stop Dependabot or Renovate from updating the version catalog, so that they do not open pull requests that compete with this workflow.
 

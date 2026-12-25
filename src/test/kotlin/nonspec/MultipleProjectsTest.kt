@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -64,10 +65,12 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
 
         // Act
+        val lookedUp = runLookUpJob(projectDirectoriesToUpdate = listOf(".", "example"))
         val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
         val published = runPublishJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
@@ -114,10 +117,12 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
 
         // Act
+        val lookedUp = runLookUpJob(projectDirectoriesToUpdate = listOf(".", "example"))
         val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
         val published = runPublishJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
@@ -160,16 +165,26 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
 
         // Act
-        val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val lookedUp = runLookUpJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
         assertEquals(
             expected =
                 "::error::example/$CATALOG does not exist. " +
                     "Pass the directories of the Compose Multiplatform projects as project-directories-to-update.",
-            actual = updated.exceptionOrNull()?.message,
+            actual = lookedUp.exceptionOrNull()?.message,
         )
         assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
+    }
+
+    private fun runLookUpJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
+        val workspace = runner.newWorkspace()
+        repository.clone(destination = workspace)
+        return LookUpJob(
+            runnerPaths = runner.paths(workspace = workspace),
+            versionSources = versionSources,
+            logDestination = runner.log,
+        ).run(projectDirectoriesToUpdate = projectDirectoriesToUpdate)
     }
 
     private fun runUpdateJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
@@ -177,7 +192,6 @@ class MultipleProjectsTest {
         repository.clone(destination = workspace)
         return UpdateJob(
             runnerPaths = runner.paths(workspace = workspace),
-            versionSources = versionSources,
             logDestination = runner.log,
         ).run(projectDirectoriesToUpdate = projectDirectoriesToUpdate)
     }
@@ -187,7 +201,7 @@ class MultipleProjectsTest {
         repository.clone(destination = workspace)
         return PublishJob(
             runnerPaths = runner.paths(workspace = workspace),
-            versionSources = versionSources,
+            mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         ).run(token = "fake-app-token", appSlug = "fake-app", projectDirectoriesToUpdate = projectDirectoriesToUpdate)

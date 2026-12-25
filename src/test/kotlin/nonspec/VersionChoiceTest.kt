@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -69,12 +70,19 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.9.6")
         mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.10.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -82,16 +90,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = nothingChanged, actual = outcome())
@@ -117,12 +127,19 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         changelogServer.text = changelogNamed(name = "second-beta.md")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -130,16 +147,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
@@ -178,12 +197,19 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -191,16 +217,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = nothingChanged, actual = outcome())
@@ -235,12 +263,19 @@ class VersionChoiceTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-cio", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-cio", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -248,16 +283,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertContains(charSequence = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG), other = "ktor = \"3.3.0\"")
@@ -283,12 +320,19 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -296,16 +340,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertContains(
@@ -358,12 +404,19 @@ class VersionChoiceTest {
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio-fakefilesystem", version = "3.15.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio-fakefilesystem", version = "3.16.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -371,16 +424,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = nothingChanged, actual = outcome())
@@ -413,12 +468,19 @@ class VersionChoiceTest {
         mavenServer.publish(coordinates = "com.google.guava:guava", version = "33.1.0-jre")
         mavenServer.publish(coordinates = "com.google.guava:guava", version = "33.1.0-android")
         mavenServer.publish(coordinates = "com.google.guava:guava", version = "33.2.0-android")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -426,16 +488,18 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(

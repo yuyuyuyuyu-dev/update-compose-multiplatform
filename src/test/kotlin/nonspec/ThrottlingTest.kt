@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -59,12 +60,19 @@ class ThrottlingTest {
                             changelogUrl = changelogProxy.proxied(url = changelogServer.url),
                             mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
                         )
+                    val lookUpWorkspace = runner.newWorkspace()
+                    repository.clone(destination = lookUpWorkspace)
+                    val lookUp =
+                        LookUpJob(
+                            runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                            versionSources = versionSources,
+                            logDestination = runner.log,
+                        )
                     val updateWorkspace = runner.newWorkspace()
                     repository.clone(destination = updateWorkspace)
                     val update =
                         UpdateJob(
                             runnerPaths = runner.paths(workspace = updateWorkspace),
-                            versionSources = versionSources,
                             logDestination = runner.log,
                         )
                     val publishWorkspace = runner.newWorkspace()
@@ -72,7 +80,7 @@ class ThrottlingTest {
                     val publish =
                         PublishJob(
                             runnerPaths = runner.paths(workspace = publishWorkspace),
-                            versionSources = versionSources,
+                            mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                             gitHubEndpoint =
                                 GitHubEndpoint(
                                     apiUrl = gitHubProxy.proxied(url = gitHubServer.apiUrl),
@@ -83,10 +91,12 @@ class ThrottlingTest {
                         )
 
                     // Act
+                    val lookedUp = lookUp.run()
                     val updated = update.run()
                     val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
                     // Assert
+                    assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
                     assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
                     assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
                     assertEquals(
@@ -128,11 +138,11 @@ class ThrottlingTest {
             .commit(message = "Initial commit")
         libraries.forEach { mavenServer.publish(coordinates = it, version = "1.0.0") }
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = 0).use { mavenProxy ->
-            val updateWorkspace = runner.newWorkspace()
-            repository.clone(destination = updateWorkspace)
-            val update =
-                UpdateJob(
-                    runnerPaths = runner.paths(workspace = updateWorkspace),
+            val lookUpWorkspace = runner.newWorkspace()
+            repository.clone(destination = lookUpWorkspace)
+            val lookUp =
+                LookUpJob(
+                    runnerPaths = runner.paths(workspace = lookUpWorkspace),
                     versionSources =
                         VersionSources(
                             changelogUrl = changelogServer.url,
@@ -142,10 +152,10 @@ class ThrottlingTest {
                 )
 
             // Act
-            val updated = update.run()
+            val lookedUp = lookUp.run()
 
             // Assert
-            assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+            assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
             assertEquals(expected = 4, actual = mavenProxy.mostRequestsAtOnce)
         }
     }
@@ -172,13 +182,13 @@ class ThrottlingTest {
             .commit(message = "Initial commit")
         libraries.forEach { mavenServer.publish(coordinates = it, version = "1.0.0") }
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsInAll = 8).use { mavenProxy ->
-            val update = updateJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+            val lookUp = lookUpJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
-            val updated = update.run()
+            val lookedUp = lookUp.run()
 
             // Assert
-            assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+            assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
             assertEquals(expected = 1, actual = mavenProxy.mostRequestsAtOnceRefusedAfterFirstRefusal)
         }
     }
@@ -197,15 +207,15 @@ class ThrottlingTest {
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = Int.MAX_VALUE).use { mavenProxy ->
             val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
             val proxiedMetadataUrl = mavenProxy.proxied(url = metadataUrl)
-            val update = updateJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+            val lookUp = lookUpJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
-            val updated = update.run()
+            val lookedUp = lookUp.run()
 
             // Assert
             assertEquals(
                 expected = "::error::GET $proxiedMetadataUrl for io.ktor:ktor-client-core answered with HTTP 429.",
-                actual = updated.exceptionOrNull()?.message,
+                actual = lookedUp.exceptionOrNull()?.message,
             )
             assertEquals(expected = 10, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
             assertEquals(
@@ -234,15 +244,15 @@ class ThrottlingTest {
             .use { mavenProxy ->
                 val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
                 val proxiedMetadataUrl = mavenProxy.proxied(url = metadataUrl)
-                val update = updateJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+                val lookUp = lookUpJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
                 // Act
-                val updated = update.run()
+                val lookedUp = lookUp.run()
 
                 // Assert
                 assertEquals(
                     expected = "::error::GET $proxiedMetadataUrl for io.ktor:ktor-client-core answered with HTTP 429.",
-                    actual = updated.exceptionOrNull()?.message,
+                    actual = lookedUp.exceptionOrNull()?.message,
                 )
                 assertEquals(expected = 1, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
                 assertEquals(
@@ -257,11 +267,11 @@ class ThrottlingTest {
             }
     }
 
-    private fun updateJob(mavenRepositoryUrls: List<String>): UpdateJob {
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        return UpdateJob(
-            runnerPaths = runner.paths(workspace = updateWorkspace),
+    private fun lookUpJob(mavenRepositoryUrls: List<String>): LookUpJob {
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        return LookUpJob(
+            runnerPaths = runner.paths(workspace = lookUpWorkspace),
             versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenRepositoryUrls),
             logDestination = runner.log,
         )

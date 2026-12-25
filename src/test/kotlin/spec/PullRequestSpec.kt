@@ -1,6 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.spec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
@@ -57,12 +58,19 @@ class PullRequestSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -70,16 +78,18 @@ class PullRequestSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
@@ -143,12 +153,19 @@ class PullRequestSpec {
         gitHubServer.publishRelease(repository = "JetBrains/compose-multiplatform", tag = "v1.10.1")
         gitHubServer.publishRelease(repository = "ktorio/ktor", tag = "3.3.0")
         gitHubServer.publishRelease(repository = "square/okio", tag = "parent-3.16.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -156,16 +173,18 @@ class PullRequestSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
@@ -208,11 +227,18 @@ class PullRequestSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val earlierLookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierLookUpWorkspace)
+        LookUpJob(
+            runnerPaths = runner.paths(workspace = earlierLookUpWorkspace),
+            versionSources = versionSources,
+            logDestination = runner.log,
+        )
+            .run()
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
             runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
-            versionSources = versionSources,
             logDestination = runner.log,
         )
             .run()
@@ -220,18 +246,25 @@ class PullRequestSpec {
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
             runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
-            versionSources = versionSources,
+            mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
             .run(token = "fake-app-token", appSlug = "fake-app")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -239,16 +272,18 @@ class PullRequestSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
@@ -305,11 +340,18 @@ class PullRequestSpec {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val earlierLookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = earlierLookUpWorkspace)
+        LookUpJob(
+            runnerPaths = runner.paths(workspace = earlierLookUpWorkspace),
+            versionSources = versionSources,
+            logDestination = runner.log,
+        )
+            .run()
         val earlierUpdateWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierUpdateWorkspace)
         UpdateJob(
             runnerPaths = runner.paths(workspace = earlierUpdateWorkspace),
-            versionSources = versionSources,
             logDestination = runner.log,
         )
             .run()
@@ -317,7 +359,7 @@ class PullRequestSpec {
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
             runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
-            versionSources = versionSources,
+            mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
@@ -328,12 +370,19 @@ class PullRequestSpec {
             GitEntry(path = "src/Client.kt", body = "Fixed for Ktor 3.3.0\n"),
         )
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
+        val lookUpWorkspace = runner.newWorkspace()
+        repository.clone(destination = lookUpWorkspace)
+        val lookUp =
+            LookUpJob(
+                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+                versionSources = versionSources,
+                logDestination = runner.log,
+            )
         val updateWorkspace = runner.newWorkspace()
         repository.clone(destination = updateWorkspace)
         val update =
             UpdateJob(
                 runnerPaths = runner.paths(workspace = updateWorkspace),
-                versionSources = versionSources,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -341,16 +390,18 @@ class PullRequestSpec {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
+                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
+        val lookedUp = lookUp.run()
         val updated = update.run()
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
+        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
