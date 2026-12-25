@@ -42,15 +42,12 @@ jobs:
           REPOSITORY: ${{ job.workflow_repository }}
           COMMIT: ${{ job.workflow_sha }}
         run: |
-          set -o pipefail
-          release="$(
-            gh api --paginate "repos/$REPOSITORY/tags" --jq '
-              .[]
-              | select(.commit.sha == env.COMMIT)
-              | .name
-              | select(test("^v[0-9]+[.][0-9]+[.][0-9]+(-rc[0-9]{2})?$"))
-            ' | sort | head -n 1
-          )"
+          versions="$(gh api --paginate "repos/$REPOSITORY/tags" --jq '
+            .[]
+            | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+")))
+            | .name
+          ')"
+          release="$(sort <<< "$versions" | head -n 1)"
           if [ -z "$release" ]; then
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
             exit 1
@@ -109,15 +106,12 @@ jobs:
           REPOSITORY: ${{ job.workflow_repository }}
           COMMIT: ${{ job.workflow_sha }}
         run: |
-          set -o pipefail
-          release="$(
-            gh api --paginate "repos/$REPOSITORY/tags" --jq '
-              .[]
-              | select(.commit.sha == env.COMMIT)
-              | .name
-              | select(test("^v[0-9]+[.][0-9]+[.][0-9]+(-rc[0-9]{2})?$"))
-            ' | sort | head -n 1
-          )"
+          versions="$(gh api --paginate "repos/$REPOSITORY/tags" --jq '
+            .[]
+            | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+")))
+            | .name
+          ')"
+          release="$(sort <<< "$versions" | head -n 1)"
           if [ -z "$release" ]; then
             echo "::error::Use a released version of this workflow, because $COMMIT is not released."
             exit 1
