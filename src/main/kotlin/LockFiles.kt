@@ -1,5 +1,7 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform
 
+const val LOCK_FILES_FILE = "lock-files.json"
+
 private val lockFileTasks =
     mapOf(
         "kotlin-js-store/yarn.lock" to "kotlinUpgradeYarnLock",

@@ -1,10 +1,11 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
-import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
-import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateLockFilesJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
+import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.AUTO_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
@@ -48,7 +49,68 @@ class HandoverTest {
         GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
-    fun `should publish nothing when the default branch moves while the lock files are updated`() {
+    fun `should ask for the lock files to be updated when the project has one`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0")),
+                GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val catalogPaths = runner.paths(workspace = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = catalogPaths,
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+
+        // Act
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+
+        // Assert
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertEquals(expected = "updates-lock-files=true\n", actual = catalogPaths.output.readText())
+    }
+
+    @Test
+    fun `should not ask for the lock files to be updated when the project has none`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val catalogPaths = runner.paths(workspace = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = catalogPaths,
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+
+        // Act
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+
+        // Assert
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertEquals(expected = "updates-lock-files=false\n", actual = catalogPaths.output.readText())
+    }
+
+    @Test
+    fun `should publish nothing when the default branch moves during the run`() {
         // Arrange
         repository
             .add(
@@ -59,46 +121,40 @@ class HandoverTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
-                logDestination = runner.log,
-            )
+        val lockFilesWorkspace = runner.newWorkspace()
+        repository.clone(destination = lockFilesWorkspace)
+        val updateLockFiles = UpdateLockFilesJob(runnerPaths = runner.paths(workspace = lockFilesWorkspace))
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedLockFiles = updateLockFiles.run()
         repository.add(GitEntry(path = "README.md", body = "An app\n")).commit(message = "Change the project")
         val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertContains(
             iterable = runner.log.lines(),
-            element =
-                "::warning::The default branch moved while the lock files were being updated, " +
-                    "so nothing is published. The next run updates it.",
+            element = "::warning::The default branch moved during the run, so nothing is published. The next run updates it.",
         )
         assertEquals(
             expected = Outcome(changedFiles = mapOf("main" to setOf("README.md")), gradleCalls = listOf("kotlinUpgradeYarnLock")),
@@ -107,7 +163,7 @@ class HandoverTest {
     }
 
     @Test
-    fun `should publish the versions looked up first when a newer version is released while the lock files are updated`() {
+    fun `should fail without publishing when it is handed lock files for a branch that needs none`() {
         // Arrange
         repository
             .add(
@@ -118,102 +174,44 @@ class HandoverTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
-                logDestination = runner.log,
-            )
-        val publishWorkspace = runner.newWorkspace()
-        repository.clone(destination = publishWorkspace)
-        val publish =
-            PublishJob(
-                runnerPaths = runner.paths(workspace = publishWorkspace),
-                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
-
-        // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
-
-        // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
-        assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
-        assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
-        assertEquals(
-            expected =
-                Outcome(
-                    changedFiles = mapOf("main" to emptySet(), MANUAL_MERGE_BRANCH to setOf(CATALOG, "kotlin-js-store/yarn.lock")),
-                    gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
-                    gradleCalls = listOf("kotlinUpgradeYarnLock"),
-                ),
-            actual = outcome(),
-        )
-    }
-
-    @Test
-    fun `should fail without publishing when the update job hands over a version catalog that was not planned`() {
-        // Arrange
-        repository
-            .add(
-                GitEntry(path = CATALOG, body = catalog(ktor = "3.2.0")),
-                GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
-                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            )
-            .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
-                versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
-                logDestination = runner.log,
-            )
+        val lockFilesWorkspace = runner.newWorkspace()
+        repository.clone(destination = lockFilesWorkspace)
+        val updateLockFiles = UpdateLockFilesJob(runnerPaths = runner.paths(workspace = lockFilesWorkspace))
         val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publishPaths = runner.paths(workspace = publishWorkspace)
         val publish =
             PublishJob(
                 runnerPaths = publishPaths,
-                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
-        publishPaths.editHandover { it.replace("3.3.0", "3.3.1") }
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedLockFiles = updateLockFiles.run()
+        publishPaths.editLockFiles {
+            it.replace(
+                """{"$MANUAL_MERGE_BRANCH":""",
+                """{"$AUTO_MERGE_BRANCH":{"kotlin-js-store/yarn.lock":"Planted"},"$MANUAL_MERGE_BRANCH":""",
+            )
+        }
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertEquals(
-            expected = "::error::The update job handed over something other than the planned updates for $MANUAL_MERGE_BRANCH.",
+            expected = "::error::The job that updates the lock files did not hand over just the lock files for $AUTO_MERGE_BRANCH.",
             actual = published.exceptionOrNull()?.message,
         )
         assertEquals(
@@ -223,7 +221,7 @@ class HandoverTest {
     }
 
     @Test
-    fun `should fail without publishing when the update job hands over a file other than the lock files`() {
+    fun `should fail without publishing when it is handed a file other than the lock files`() {
         // Arrange
         repository
             .add(
@@ -234,45 +232,41 @@ class HandoverTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
-                logDestination = runner.log,
-            )
+        val lockFilesWorkspace = runner.newWorkspace()
+        repository.clone(destination = lockFilesWorkspace)
+        val updateLockFiles = UpdateLockFilesJob(runnerPaths = runner.paths(workspace = lockFilesWorkspace))
         val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val publishPaths = runner.paths(workspace = publishWorkspace)
         val publish =
             PublishJob(
                 runnerPaths = publishPaths,
-                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
-        publishPaths.editHandover {
-            it.replace("""{"$CATALOG":""", """{".github/workflows/ci.yml":"Planted","$CATALOG":""")
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedLockFiles = updateLockFiles.run()
+        publishPaths.editLockFiles {
+            it.replace("""{"kotlin-js-store/yarn.lock":""", """{".github/workflows/ci.yml":"Planted","kotlin-js-store/yarn.lock":""")
         }
         val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertEquals(
-            expected = "::error::The update job did not hand over just the version catalogs and the lock files for $MANUAL_MERGE_BRANCH.",
+            expected = "::error::The job that updates the lock files did not hand over just the lock files for $MANUAL_MERGE_BRANCH.",
             actual = published.exceptionOrNull()?.message,
         )
         assertEquals(

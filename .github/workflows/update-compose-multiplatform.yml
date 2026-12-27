@@ -25,15 +25,16 @@ concurrency:
   group: chore/update-dependencies
   cancel-in-progress: false
 jobs:
-  look-up-versions:
-    name: Look up the versions
+  update-version-catalog:
+    name: Update the version catalog
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       release: ${{ steps.release.outputs.release }}
       commit: ${{ steps.repository.outputs.commit }}
-      versions-artifact-id: ${{ steps.versions.outputs.artifact-id }}
+      updates-artifact-id: ${{ steps.updates.outputs.artifact-id }}
+      updates-lock-files: ${{ steps.update.outputs.updates-lock-files }}
     steps:
       - name: Check out the repository
         id: repository
@@ -66,22 +67,25 @@ jobs:
           REPOSITORY: ${{ job.workflow_repository }}
           RELEASE: ${{ steps.release.outputs.release }}
         run: gh release download "$RELEASE" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
-      - name: Look up the versions
+      - name: Update the version catalog
+        id: update
         env:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
-        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" look-up
-      - name: Hand over the versions
-        id: versions
+          TOKEN: ${{ github.token }}
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update-version-catalog
+      - name: Hand over the updates
+        id: updates
         uses: actions/upload-artifact@v7
         with:
-          name: available-versions
-          path: ${{ runner.temp }}/available-versions.json
+          name: version-catalog-updates
+          path: ${{ runner.temp }}/version-catalog-updates.json
           retention-days: 1
-  update-dependencies:
-    name: Update the dependencies
-    needs: look-up-versions
+  update-lock-files:
+    name: Update the lock files
+    needs: update-version-catalog
+    if: ${{ needs.update-version-catalog.outputs.updates-lock-files == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,14 +93,14 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ needs.look-up-versions.outputs.commit }}
+          ref: ${{ needs.update-version-catalog.outputs.commit }}
           persist-credentials: false
       - &download-the-tool
         name: Download the tool
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ job.workflow_repository }}
-          RELEASE: ${{ needs.look-up-versions.outputs.release }}
+          RELEASE: ${{ needs.update-version-catalog.outputs.release }}
         run: gh release download "$RELEASE" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
       - name: Set up the JDK
         uses: actions/setup-java@v6
@@ -106,35 +110,31 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Cache the Gradle dependencies
-        if: ${{ hashFiles('**/kotlin-js-store/**') != '' }}
         uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: update-compose-multiplatform-update-dependencies-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
-          restore-keys: update-compose-multiplatform-update-dependencies-${{ runner.os }}-
-      - &receive-the-versions
-        name: Receive the versions
+          key: update-compose-multiplatform-update-lock-files-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: update-compose-multiplatform-update-lock-files-${{ runner.os }}-
+      - &receive-the-updates
+        name: Receive the updates of the version catalog
         uses: actions/download-artifact@v8
         with:
-          artifact-ids: ${{ needs.look-up-versions.outputs.versions-artifact-id }}
+          artifact-ids: ${{ needs.update-version-catalog.outputs.updates-artifact-id }}
           path: ${{ runner.temp }}
-      - name: Update the dependencies
-        env:
-          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
-          AUTO_MERGE: ${{ inputs.auto-merge }}
-          AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
-        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update
-      - name: Hand over the updates
+      - name: Update the lock files
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update-lock-files
+      - name: Hand over the lock files
         uses: actions/upload-artifact@v7
         with:
-          name: updates
-          path: ${{ runner.temp }}/updates.json
+          name: lock-files
+          path: ${{ runner.temp }}/lock-files.json
           retention-days: 1
   publish-updates:
     name: Publish the updates
-    needs: [look-up-versions, update-dependencies]
+    needs: [update-version-catalog, update-lock-files]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -152,17 +152,15 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ steps.app-token.outputs.token }}
       - *download-the-tool
-      - *receive-the-versions
-      - name: Receive the updates
+      - *receive-the-updates
+      - name: Receive the lock files
+        if: ${{ needs.update-lock-files.result == 'success' }}
         uses: actions/download-artifact@v8
         with:
-          name: updates
+          name: lock-files
           path: ${{ runner.temp }}
       - name: Publish the updates
         env:
-          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
-          AUTO_MERGE: ${{ inputs.auto-merge }}
-          AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
           TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" publish

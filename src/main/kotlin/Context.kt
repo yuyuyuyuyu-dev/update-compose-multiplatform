@@ -2,12 +2,11 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 import java.io.File
 
-const val HANDOVER_FILE = "updates.json"
-
 class RunnerPaths(
     val workspace: File,
     val temp: File,
     val event: File,
+    val output: File,
 )
 
 class VersionSources(

@@ -1,6 +1,6 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
-import dev.yuyuyuyuyu.updatecomposemultiplatform.HANDOVER_FILE
+import dev.yuyuyuyuyu.updatecomposemultiplatform.LOCK_FILES_FILE
 import dev.yuyuyuyuyu.updatecomposemultiplatform.RunnerPaths
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,7 +13,7 @@ fun RunnerPaths.release(tag: String) {
     event.writeText(JsonObject(mapOf("release" to JsonObject(mapOf("tag_name" to JsonPrimitive(tag))))).toString())
 }
 
-fun RunnerPaths.editHandover(edit: (String) -> String) {
-    val handover = File(temp, HANDOVER_FILE)
-    handover.writeText(edit(handover.readText()))
+fun RunnerPaths.editLockFiles(edit: (String) -> String) {
+    val lockFiles = File(temp, LOCK_FILES_FILE)
+    lockFiles.writeText(edit(lockFiles.readText()))
 }

@@ -21,49 +21,39 @@ fun main(arguments: Array<String>) {
             workspace = File(environment.getValue("GITHUB_WORKSPACE")),
             temp = File(environment.getValue("RUNNER_TEMP")),
             event = File(environment.getValue("GITHUB_EVENT_PATH")),
+            output = File(environment.getValue("GITHUB_OUTPUT")),
         )
-    val projectDirectoriesToUpdate =
-        environment["PROJECT_DIRECTORIES_TO_UPDATE"].orEmpty().lines().map(String::trim).filter(String::isNotEmpty)
+    val gitHubEndpoint =
+        GitHubEndpoint(
+            apiUrl = environment.getValue("GITHUB_API_URL"),
+            graphqlUrl = environment.getValue("GITHUB_GRAPHQL_URL"),
+            repository = environment.getValue("GITHUB_REPOSITORY"),
+        )
     val result =
         when (arguments.single()) {
-            "look-up" -> {
-                LookUpJob(runnerPaths = runnerPaths, versionSources = versionSources, logDestination = System.out)
-                    .run(
-                        projectDirectoriesToUpdate = projectDirectoriesToUpdate,
-                        autoMerge = environment["AUTO_MERGE"],
-                        autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
-                    )
-            }
-
-            "update" -> {
-                UpdateJob(runnerPaths = runnerPaths, logDestination = System.out)
-                    .run(
-                        projectDirectoriesToUpdate = projectDirectoriesToUpdate,
-                        autoMerge = environment["AUTO_MERGE"],
-                        autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
-                    )
-            }
-
-            "publish" -> {
-                val gitHubEndpoint =
-                    GitHubEndpoint(
-                        apiUrl = environment.getValue("GITHUB_API_URL"),
-                        graphqlUrl = environment.getValue("GITHUB_GRAPHQL_URL"),
-                        repository = environment.getValue("GITHUB_REPOSITORY"),
-                    )
-                PublishJob(
+            "update-version-catalog" -> {
+                UpdateVersionCatalogJob(
                     runnerPaths = runnerPaths,
-                    mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
+                    versionSources = versionSources,
                     gitHubEndpoint = gitHubEndpoint,
                     logDestination = System.out,
                 )
                     .run(
-                        token = environment["TOKEN"],
-                        appSlug = environment["APP_SLUG"],
-                        projectDirectoriesToUpdate = projectDirectoriesToUpdate,
+                        token = environment.getValue("TOKEN"),
+                        projectDirectoriesToUpdate =
+                            environment["PROJECT_DIRECTORIES_TO_UPDATE"].orEmpty().lines().map(String::trim).filter(String::isNotEmpty),
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )
+            }
+
+            "update-lock-files" -> {
+                UpdateLockFilesJob(runnerPaths = runnerPaths).run()
+            }
+
+            "publish" -> {
+                PublishJob(runnerPaths = runnerPaths, gitHubEndpoint = gitHubEndpoint, logDestination = System.out)
+                    .run(token = environment["TOKEN"], appSlug = environment["APP_SLUG"])
             }
 
             "move-major-tag" -> {
@@ -71,7 +61,7 @@ fun main(arguments: Array<String>) {
             }
 
             else -> {
-                error("Pass look-up, update, publish or move-major-tag.")
+                error("Pass update-version-catalog, update-lock-files, publish or move-major-tag.")
             }
         }
     result.onFailure { println(it.message) }

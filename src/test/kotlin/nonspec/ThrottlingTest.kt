@@ -1,9 +1,8 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
-import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
-import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
@@ -41,6 +40,9 @@ class ThrottlingTest {
     @AutoClose
     private val runner = FakeRunner()
 
+    private val gitHubEndpoint =
+        GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
+
     @Test
     fun `should update the catalog and open a pull request when every server refuses the first requests as too many`() {
         // Arrange
@@ -60,19 +62,19 @@ class ThrottlingTest {
                             changelogUrl = changelogProxy.proxied(url = changelogServer.url),
                             mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
                         )
-                    val lookUpWorkspace = runner.newWorkspace()
-                    repository.clone(destination = lookUpWorkspace)
-                    val lookUp =
-                        LookUpJob(
-                            runnerPaths = runner.paths(workspace = lookUpWorkspace),
-                            versionSources = versionSources,
-                            logDestination = runner.log,
+                    val proxiedGitHubEndpoint =
+                        GitHubEndpoint(
+                            apiUrl = gitHubProxy.proxied(url = gitHubServer.apiUrl),
+                            graphqlUrl = gitHubProxy.proxied(url = gitHubServer.graphqlUrl),
+                            repository = REPOSITORY,
                         )
-                    val updateWorkspace = runner.newWorkspace()
-                    repository.clone(destination = updateWorkspace)
-                    val update =
-                        UpdateJob(
-                            runnerPaths = runner.paths(workspace = updateWorkspace),
+                    val catalogWorkspace = runner.newWorkspace()
+                    repository.clone(destination = catalogWorkspace)
+                    val updateCatalog =
+                        UpdateVersionCatalogJob(
+                            runnerPaths = runner.paths(workspace = catalogWorkspace),
+                            versionSources = versionSources,
+                            gitHubEndpoint = proxiedGitHubEndpoint,
                             logDestination = runner.log,
                         )
                     val publishWorkspace = runner.newWorkspace()
@@ -80,24 +82,16 @@ class ThrottlingTest {
                     val publish =
                         PublishJob(
                             runnerPaths = runner.paths(workspace = publishWorkspace),
-                            mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
-                            gitHubEndpoint =
-                                GitHubEndpoint(
-                                    apiUrl = gitHubProxy.proxied(url = gitHubServer.apiUrl),
-                                    graphqlUrl = gitHubProxy.proxied(url = gitHubServer.graphqlUrl),
-                                    repository = REPOSITORY,
-                                ),
+                            gitHubEndpoint = proxiedGitHubEndpoint,
                             logDestination = runner.log,
                         )
 
                     // Act
-                    val lookedUp = lookUp.run()
-                    val updated = update.run()
+                    val updatedCatalog = updateCatalog.run(token = "fake-github-token")
                     val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
 
                     // Assert
-                    assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-                    assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+                    assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
                     assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
                     assertEquals(
                         expected = catalog(ktor = "3.3.0"),
@@ -138,24 +132,25 @@ class ThrottlingTest {
             .commit(message = "Initial commit")
         libraries.forEach { mavenServer.publish(coordinates = it, version = "1.0.0") }
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = 0).use { mavenProxy ->
-            val lookUpWorkspace = runner.newWorkspace()
-            repository.clone(destination = lookUpWorkspace)
-            val lookUp =
-                LookUpJob(
-                    runnerPaths = runner.paths(workspace = lookUpWorkspace),
+            val catalogWorkspace = runner.newWorkspace()
+            repository.clone(destination = catalogWorkspace)
+            val updateCatalog =
+                UpdateVersionCatalogJob(
+                    runnerPaths = runner.paths(workspace = catalogWorkspace),
                     versionSources =
                         VersionSources(
                             changelogUrl = changelogServer.url,
                             mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) },
                         ),
+                    gitHubEndpoint = gitHubEndpoint,
                     logDestination = runner.log,
                 )
 
             // Act
-            val lookedUp = lookUp.run()
+            val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
             // Assert
-            assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
+            assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
             assertEquals(expected = 4, actual = mavenProxy.mostRequestsAtOnce)
         }
     }
@@ -182,13 +177,13 @@ class ThrottlingTest {
             .commit(message = "Initial commit")
         libraries.forEach { mavenServer.publish(coordinates = it, version = "1.0.0") }
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsInAll = 8).use { mavenProxy ->
-            val lookUp = lookUpJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+            val updateCatalog = updateVersionCatalogJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
-            val lookedUp = lookUp.run()
+            val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
             // Assert
-            assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
+            assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
             assertEquals(expected = 1, actual = mavenProxy.mostRequestsAtOnceRefusedAfterFirstRefusal)
         }
     }
@@ -207,15 +202,15 @@ class ThrottlingTest {
         ThrottlingProxy.start(targetUrl = mavenServer.urls.first(), refusalsOfEachRequest = Int.MAX_VALUE).use { mavenProxy ->
             val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
             val proxiedMetadataUrl = mavenProxy.proxied(url = metadataUrl)
-            val lookUp = lookUpJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+            val updateCatalog = updateVersionCatalogJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
-            val lookedUp = lookUp.run()
+            val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
             // Assert
             assertEquals(
                 expected = "::error::GET $proxiedMetadataUrl for io.ktor:ktor-client-core answered with HTTP 429.",
-                actual = lookedUp.exceptionOrNull()?.message,
+                actual = updatedCatalog.exceptionOrNull()?.message,
             )
             assertEquals(expected = 10, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
             assertEquals(
@@ -244,15 +239,15 @@ class ThrottlingTest {
             .use { mavenProxy ->
                 val metadataUrl = "${mavenServer.urls.first()}/io/ktor/ktor-client-core/maven-metadata.xml"
                 val proxiedMetadataUrl = mavenProxy.proxied(url = metadataUrl)
-                val lookUp = lookUpJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
+                val updateCatalog = updateVersionCatalogJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
                 // Act
-                val lookedUp = lookUp.run()
+                val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
                 // Assert
                 assertEquals(
                     expected = "::error::GET $proxiedMetadataUrl for io.ktor:ktor-client-core answered with HTTP 429.",
-                    actual = lookedUp.exceptionOrNull()?.message,
+                    actual = updatedCatalog.exceptionOrNull()?.message,
                 )
                 assertEquals(expected = 1, actual = mavenProxy.requestCount(method = "GET", url = metadataUrl))
                 assertEquals(
@@ -267,12 +262,13 @@ class ThrottlingTest {
             }
     }
 
-    private fun lookUpJob(mavenRepositoryUrls: List<String>): LookUpJob {
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        return LookUpJob(
-            runnerPaths = runner.paths(workspace = lookUpWorkspace),
+    private fun updateVersionCatalogJob(mavenRepositoryUrls: List<String>): UpdateVersionCatalogJob {
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        return UpdateVersionCatalogJob(
+            runnerPaths = runner.paths(workspace = catalogWorkspace),
             versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenRepositoryUrls),
+            gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
     }

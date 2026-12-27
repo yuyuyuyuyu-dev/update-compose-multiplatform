@@ -1,9 +1,9 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
-import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
-import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateLockFilesJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
@@ -65,13 +65,13 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
 
         // Act
-        val lookedUp = runLookUpJob(projectDirectoriesToUpdate = listOf(".", "example"))
-        val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
-        val published = runPublishJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val updatedCatalog = runUpdateVersionCatalogJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val updatedLockFiles = runUpdateLockFilesJob()
+        val published = runPublishJob()
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
         assertEquals(expected = "build(deps): update io.ktor:ktor-client-core and 1 other dependency", actual = pullRequest.title)
@@ -117,13 +117,13 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
 
         // Act
-        val lookedUp = runLookUpJob(projectDirectoriesToUpdate = listOf(".", "example"))
-        val updated = runUpdateJob(projectDirectoriesToUpdate = listOf(".", "example"))
-        val published = runPublishJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val updatedCatalog = runUpdateVersionCatalogJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val updatedLockFiles = runUpdateLockFilesJob()
+        val published = runPublishJob()
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         val pullRequest = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH)
         assertEquals(expected = "build(deps): update the lock files", actual = pullRequest.title)
@@ -165,46 +165,43 @@ class MultipleProjectsTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
 
         // Act
-        val lookedUp = runLookUpJob(projectDirectoriesToUpdate = listOf(".", "example"))
+        val updatedCatalog = runUpdateVersionCatalogJob(projectDirectoriesToUpdate = listOf(".", "example"))
 
         // Assert
         assertEquals(
             expected =
                 "::error::example/$CATALOG does not exist. " +
                     "Pass the directories of the Compose Multiplatform projects as project-directories-to-update.",
-            actual = lookedUp.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
     }
 
-    private fun runLookUpJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
+    private fun runUpdateVersionCatalogJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
         val workspace = runner.newWorkspace()
         repository.clone(destination = workspace)
-        return LookUpJob(
+        return UpdateVersionCatalogJob(
             runnerPaths = runner.paths(workspace = workspace),
             versionSources = versionSources,
+            gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(projectDirectoriesToUpdate = projectDirectoriesToUpdate)
+        ).run(token = "fake-github-token", projectDirectoriesToUpdate = projectDirectoriesToUpdate)
     }
 
-    private fun runUpdateJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
+    private fun runUpdateLockFilesJob(): Result<Unit> {
         val workspace = runner.newWorkspace()
         repository.clone(destination = workspace)
-        return UpdateJob(
-            runnerPaths = runner.paths(workspace = workspace),
-            logDestination = runner.log,
-        ).run(projectDirectoriesToUpdate = projectDirectoriesToUpdate)
+        return UpdateLockFilesJob(runnerPaths = runner.paths(workspace = workspace)).run()
     }
 
-    private fun runPublishJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
+    private fun runPublishJob(): Result<Unit> {
         val workspace = runner.newWorkspace()
         repository.clone(destination = workspace)
         return PublishJob(
             runnerPaths = runner.paths(workspace = workspace),
-            mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(token = "fake-app-token", appSlug = "fake-app", projectDirectoriesToUpdate = projectDirectoriesToUpdate)
+        ).run(token = "fake-app-token", appSlug = "fake-app")
     }
 
     private fun outcome(): Outcome =

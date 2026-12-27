@@ -1,9 +1,8 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
-import dev.yuyuyuyuyu.updatecomposemultiplatform.LookUpJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
-import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
@@ -58,19 +57,13 @@ class FailureTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -78,19 +71,16 @@ class FailureTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                mavenRepositoryUrls = versionSources.mavenRepositoryUrls,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
         val published = publish.run(token = "", appSlug = "")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertEquals(
             expected =
                 "::error::Pass the app-client-id input and the app-private-key secret, " +
@@ -111,22 +101,23 @@ class FailureTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run(autoMerge = "fast-forward", autoMergeUpdateTypes = "minor")
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "fast-forward", autoMergeUpdateTypes = "minor")
 
         // Assert
         assertEquals(
             expected = "::error::auto-merge must be disable, squash, merge or rebase.",
-            actual = lookedUp.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -142,24 +133,25 @@ class FailureTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run(autoMerge = "squash", autoMergeUpdateTypes = "minor,prerelease")
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "minor,prerelease")
 
         // Assert
         assertEquals(
             expected =
                 "::error::auto-merge-update-types must list the update types to merge automatically, " +
                     "such as minor,patch, unless auto-merge is disable.",
-            actual = lookedUp.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -175,24 +167,25 @@ class FailureTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run(projectDirectoriesToUpdate = listOf("example"))
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token", projectDirectoriesToUpdate = listOf("example"))
 
         // Assert
         assertEquals(
             expected =
                 "::error::example/gradle/libs.versions.toml does not exist. " +
                     "Pass the directories of the Compose Multiplatform projects as project-directories-to-update.",
-            actual = lookedUp.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -215,34 +208,26 @@ class FailureTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertEquals(
             expected =
                 "::error::gradle/libs.versions.toml has no org.jetbrains.compose plugin " +
                     "or compose-gradle-plugin library with a version. " +
                     "This workflow is only for projects that take Compose Multiplatform from the version catalog.",
-            actual = updated.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -259,31 +244,23 @@ class FailureTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         changelogServer.text = changelogNamed(name = "no-stable-release.md")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertEquals(
             expected = "::error::The Compose Multiplatform CHANGELOG lists no stable release.",
-            actual = updated.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -308,31 +285,23 @@ class FailureTest {
             )
             .commit(message = "Initial commit")
         changelogServer.text = changelogNamed(name = "no-material3.md")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertEquals(
             expected = "::error::The Compose Multiplatform CHANGELOG section for 1.10.1 has no Material3 version that can be read.",
-            actual = updated.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -359,33 +328,25 @@ class FailureTest {
                 GitEntry(path = "gradlew", body = gradlew.script, executable = true),
             )
             .commit(message = "Initial commit")
-        val lookUpWorkspace = runner.newWorkspace()
-        repository.clone(destination = lookUpWorkspace)
-        val lookUp =
-            LookUpJob(
-                runnerPaths = runner.paths(workspace = lookUpWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
-                logDestination = runner.log,
-            )
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val lookedUp = lookUp.run()
-        val updated = update.run()
+        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
 
         // Assert
-        assertTrue(actual = lookedUp.isSuccess, message = lookedUp.exceptionOrNull()?.message)
         assertEquals(
             expected =
                 "::error::Material3 and Compose Multiplatform share versions.composeMultiplatform in $CATALOG, " +
                     "but the Compose Multiplatform CHANGELOG gives them different versions: 1.10.0-alpha06 and 1.10.1.",
-            actual = updated.exceptionOrNull()?.message,
+            actual = updatedCatalog.exceptionOrNull()?.message,
         )
         assertEquals(expected = nothingChanged, actual = outcome())
     }

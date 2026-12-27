@@ -1,8 +1,19 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 const val COMPOSE_NAME = "Compose Multiplatform"
+private const val COMPOSE_PLUGIN_ID = "org.jetbrains.compose"
 private const val MANUAL_MERGE_BRANCH = "chore/update-dependencies"
 private const val AUTO_MERGE_BRANCH = "chore/update-dependencies-auto-merge"
+private val composeModules =
+    listOf(
+        "org.jetbrains.compose:compose-gradle-plugin",
+        "org.jetbrains.compose.components:components-*",
+    )
+private val pinnedLibraries =
+    setOf(
+        "org.jetbrains.compose.material:material-icons-core",
+        "org.jetbrains.compose.material:material-icons-extended",
+    )
 
 class UpdateUnit(
     val name: String,
@@ -19,68 +30,69 @@ class Change(
     val to: Version,
 )
 
-class BranchUpdate(
+class PlannedBranch(
     val name: String,
     val units: List<UpdateUnit>,
     val autoMerge: String?,
-    val lockFilesOnly: Boolean,
-) {
-    val isPlanned: Boolean = units.isNotEmpty() || lockFilesOnly
-}
+    val updatesLockFiles: Boolean,
+)
 
 class Planner(
     private val settings: Settings,
-    private val availableVersions: AvailableVersions,
+    private val versionSources: VersionSources,
     private val workspace: Workspace,
     private val logDestination: Appendable,
 ) {
-    fun branchUpdates(): List<BranchUpdate> {
+    fun plannedBranches(): List<PlannedBranch> {
         val units = plan()
         val autoMerged = units.filter { settings.autoMerges(type = it.type) }
-        val lockFilesOnly =
-            units.isEmpty() && settings.projects.any { projectLockFiles(project = it, workspace = workspace).isNotEmpty() }
+        val manuallyMerged = units - autoMerged.toSet()
+        val hasLockFiles = settings.projects.any { projectLockFiles(project = it, workspace = workspace).isNotEmpty() }
+        val updatesOnlyLockFiles = hasLockFiles && units.isEmpty()
         return listOf(
-            BranchUpdate(
+            PlannedBranch(
                 name = AUTO_MERGE_BRANCH,
                 units = autoMerged,
                 autoMerge = settings.autoMerge,
-                lockFilesOnly = lockFilesOnly && settings.enablesAutoMerge,
+                updatesLockFiles = if (updatesOnlyLockFiles) settings.enablesAutoMerge else hasLockFiles && autoMerged.isNotEmpty(),
             ),
-            BranchUpdate(
+            PlannedBranch(
                 name = MANUAL_MERGE_BRANCH,
-                units = units - autoMerged.toSet(),
+                units = manuallyMerged,
                 autoMerge = null,
-                lockFilesOnly = lockFilesOnly && !settings.enablesAutoMerge,
+                updatesLockFiles = if (updatesOnlyLockFiles) !settings.enablesAutoMerge else hasLockFiles && manuallyMerged.isNotEmpty(),
             ),
         )
     }
 
-    fun catalogs(update: BranchUpdate): Map<String, String> =
-        settings.projects.associate { project ->
-            val changes = update.units.flatMap { it.changes }.filter { it.catalogPath == project.catalogPath }
-            val text =
-                if (changes.isEmpty()) {
-                    workspace.file(path = project.catalogPath).readText()
-                } else {
-                    val catalog = versionCatalog(project = project, workspace = workspace)
-                    changes.forEach { catalog.set(slot = it.slot, version = it.to) }
-                    catalog.text()
-                }
-            project.catalogPath to text
+    fun updatedCatalogs(branch: PlannedBranch): Map<String, String> {
+        val changesByCatalog = branch.units.flatMap { it.changes }.groupBy { it.catalogPath }
+        return settings.projects.filter { it.catalogPath in changesByCatalog }.associate { project ->
+            val catalog = versionCatalog(project = project)
+            changesByCatalog.getValue(project.catalogPath).forEach { catalog.set(slot = it.slot, version = it.to) }
+            project.catalogPath to catalog.text()
         }
+    }
+
+    private fun versionCatalog(project: Project): VersionCatalog = VersionCatalog(file = workspace.file(path = project.catalogPath))
 
     private fun plan(): List<UpdateUnit> {
-        val changelog = Changelog(text = availableVersions.changelog)
+        val changelog = Changelog(text = fetch(url = versionSources.changelogUrl, logDestination = logDestination))
         val groups = changelog.libraryGroups()
-        val catalogSlots = CatalogSlots(projects = settings.projects, groups = groups, workspace = workspace)
+        val catalogs = settings.projects.associateWith { versionCatalog(project = it) }
+        val composeSlots =
+            catalogs.mapValues { (_, catalog) ->
+                catalog.slots.filter { slot -> slot.modules.any { composeKind(module = it, groups = groups) != null } }
+            }
         val composeUnits =
-            catalogSlots.pairedWithCompose.mapNotNull { (project, slots) ->
+            composeSlots.mapNotNull { (project, slots) ->
                 composeUnit(project = project, slots = slots, changelog = changelog, groups = groups)
             }
-        val otherUnits =
-            catalogSlots.notPairedWithCompose.flatMap { (project, slots) ->
-                otherUnits(project = project, slots = slots, versions = availableVersions.ofModules)
-            }
+        val otherSlots = catalogs.mapValues { (project, catalog) -> catalog.slots - composeSlots.getValue(project).toSet() }
+        val versions =
+            MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination)
+                .versions(modules = otherSlots.values.flatten().flatMap { it.modules }.distinct())
+        val otherUnits = otherSlots.flatMap { (project, slots) -> otherUnits(project = project, slots = slots, versions = versions) }
         return sameUpdatesMerged(units = composeUnits + otherUnits)
     }
 
@@ -162,3 +174,19 @@ private fun sameUpdatesMerged(units: List<UpdateUnit>): List<UpdateUnit> =
             val first = same.first()
             UpdateUnit(name = first.name, from = first.from, to = first.to, changes = same.flatMap { it.changes })
         }
+
+private fun composeKind(
+    module: Module,
+    groups: List<LibraryGroup>,
+): String? =
+    when {
+        module.isPlugin -> if (module.coordinates == COMPOSE_PLUGIN_ID) COMPOSE_NAME else null
+        composeModules.any { matches(coordinates = module.coordinates, pattern = it) } -> COMPOSE_NAME
+        module.coordinates in pinnedLibraries -> null
+        else -> groups.firstOrNull { matches(coordinates = module.coordinates, pattern = it.coordinates) }?.name
+    }
+
+private fun matches(
+    coordinates: String,
+    pattern: String,
+): Boolean = if (pattern.endsWith("*")) coordinates.startsWith(pattern.dropLast(1)) else coordinates == pattern
