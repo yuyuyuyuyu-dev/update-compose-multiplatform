@@ -39,7 +39,7 @@ fun main(arguments: Array<String>) {
                     logDestination = System.out,
                 )
                     .run(
-                        token = environment.getValue("TOKEN"),
+                        gitHubToken = environment.getValue("GITHUB_TOKEN"),
                         projectDirectoriesToUpdate =
                             environment["PROJECT_DIRECTORIES_TO_UPDATE"].orEmpty().lines().map(String::trim).filter(String::isNotEmpty),
                         autoMerge = environment["AUTO_MERGE"],
@@ -53,7 +53,7 @@ fun main(arguments: Array<String>) {
 
             "publish" -> {
                 PublishJob(runnerPaths = runnerPaths, gitHubEndpoint = gitHubEndpoint, logDestination = System.out)
-                    .run(token = environment["TOKEN"], appSlug = environment["APP_SLUG"])
+                    .run(appToken = environment["APP_TOKEN"], appSlug = environment["APP_SLUG"])
             }
 
             "move-major-tag" -> {

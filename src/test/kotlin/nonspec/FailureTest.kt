@@ -76,8 +76,8 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "", appSlug = "")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "", appSlug = "")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -112,7 +112,12 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "fast-forward", autoMergeUpdateTypes = "minor")
+        val updatedCatalog =
+            updateCatalog.run(
+                gitHubToken = "fake-github-token",
+                autoMerge = "fast-forward",
+                autoMergeUpdateTypes = "minor",
+            )
 
         // Assert
         assertEquals(
@@ -144,7 +149,12 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "minor,prerelease")
+        val updatedCatalog =
+            updateCatalog.run(
+                gitHubToken = "fake-github-token",
+                autoMerge = "squash",
+                autoMergeUpdateTypes = "minor,prerelease",
+            )
 
         // Assert
         assertEquals(
@@ -178,7 +188,7 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", projectDirectoriesToUpdate = listOf("example"))
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token", projectDirectoriesToUpdate = listOf("example"))
 
         // Assert
         assertEquals(
@@ -219,7 +229,7 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
         // Assert
         assertEquals(
@@ -255,7 +265,7 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
         // Assert
         assertEquals(
@@ -296,7 +306,7 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
         // Assert
         assertEquals(
@@ -339,7 +349,7 @@ class FailureTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
         // Assert
         assertEquals(

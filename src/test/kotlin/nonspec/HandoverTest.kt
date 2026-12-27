@@ -72,7 +72,7 @@ class HandoverTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -102,7 +102,7 @@ class HandoverTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -135,7 +135,7 @@ class HandoverTest {
         val updateLockFiles = UpdateLockFilesJob(runnerPaths = runner.paths(workspace = lockFilesWorkspace))
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
         repository.add(GitEntry(path = "README.md", body = "An app\n")).commit(message = "Change the project")
         val publishWorkspace = runner.newWorkspace()
@@ -146,7 +146,7 @@ class HandoverTest {
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -197,7 +197,7 @@ class HandoverTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
         publishPaths.editLockFiles {
             it.replace(
@@ -205,7 +205,7 @@ class HandoverTest {
                 """{"$AUTO_MERGE_BRANCH":{"kotlin-js-store/yarn.lock":"Planted"},"$MANUAL_MERGE_BRANCH":""",
             )
         }
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -255,12 +255,12 @@ class HandoverTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
         publishPaths.editLockFiles {
             it.replace("""{"kotlin-js-store/yarn.lock":""", """{".github/workflows/ci.yml":"Planted","kotlin-js-store/yarn.lock":""")
         }
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)

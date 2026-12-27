@@ -185,7 +185,7 @@ class MultipleProjectsTest {
             versionSources = versionSources,
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(token = "fake-github-token", projectDirectoriesToUpdate = projectDirectoriesToUpdate)
+        ).run(gitHubToken = "fake-github-token", projectDirectoriesToUpdate = projectDirectoriesToUpdate)
     }
 
     private fun runUpdateLockFilesJob(): Result<Unit> {
@@ -201,7 +201,7 @@ class MultipleProjectsTest {
             runnerPaths = runner.paths(workspace = workspace),
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
-        ).run(token = "fake-app-token", appSlug = "fake-app")
+        ).run(appToken = "fake-app-token", appSlug = "fake-app")
     }
 
     private fun outcome(): Outcome =

@@ -73,7 +73,7 @@ jobs:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
-          TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update-version-catalog
       - name: Hand over the updates
         id: hand-over-updates
@@ -161,6 +161,6 @@ jobs:
           path: ${{ runner.temp }}
       - name: Publish the updates
         env:
-          TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" publish

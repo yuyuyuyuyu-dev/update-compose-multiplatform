@@ -85,9 +85,9 @@ class PullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -131,9 +131,9 @@ class PullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -186,9 +186,9 @@ class PullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "patch")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "patch")
         val updatedLockFiles = updateLockFiles.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)

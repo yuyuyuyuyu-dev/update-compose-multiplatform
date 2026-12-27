@@ -79,11 +79,11 @@ class AutoMergeSpec {
         // Act
         val updatedCatalog =
             updateCatalog.run(
-                token = "fake-github-token",
+                gitHubToken = "fake-github-token",
                 autoMerge = "squash",
                 autoMergeUpdateTypes = "major,minor,patch",
             )
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -129,8 +129,8 @@ class AutoMergeSpec {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "patch")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "patch")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -178,8 +178,13 @@ class AutoMergeSpec {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog =
+            updateCatalog.run(
+                gitHubToken = "fake-github-token",
+                autoMerge = "squash",
+                autoMergeUpdateTypes = "minor,patch",
+            )
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)

@@ -11,7 +11,7 @@ class UpdateVersionCatalogJob(
     private val workspace = Workspace(root = runnerPaths.workspace)
 
     fun run(
-        token: String,
+        gitHubToken: String,
         projectDirectoriesToUpdate: List<String> = emptyList(),
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
@@ -29,7 +29,7 @@ class UpdateVersionCatalogJob(
             val releaseNotes =
                 ReleaseNotes(
                     mavenRepositories = MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination),
-                    github = GitHub(endpoint = gitHubEndpoint, token = token, logDestination = logDestination),
+                    github = GitHub(endpoint = gitHubEndpoint, token = gitHubToken, logDestination = logDestination),
                 )
             val updates =
                 VersionCatalogUpdates(

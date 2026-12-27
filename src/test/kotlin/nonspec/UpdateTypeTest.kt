@@ -139,11 +139,11 @@ class UpdateTypeTest {
             )
         val updatedCatalog =
             updateCatalog.run(
-                token = "fake-github-token",
+                gitHubToken = "fake-github-token",
                 autoMerge = "squash",
                 autoMergeUpdateTypes = autoMergeUpdateTypes,
             )
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
     }

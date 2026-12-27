@@ -64,7 +64,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -72,7 +72,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         val commits = repository.commits(branch = MANUAL_MERGE_BRANCH)
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
@@ -93,8 +93,8 @@ class OpenPullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -129,7 +129,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -137,7 +137,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         mavenServer.unpublish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
@@ -158,8 +158,8 @@ class OpenPullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -201,7 +201,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -209,7 +209,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         repository.pushCommit(
             branch = MANUAL_MERGE_BRANCH,
             message = "fix: follow the API change of Ktor 3.3.0",
@@ -235,8 +235,8 @@ class OpenPullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -279,7 +279,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -287,7 +287,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         repository.amendCommit(
             branch = MANUAL_MERGE_BRANCH,
             GitEntry(path = "src/Client.kt", body = "Fixed for Ktor 3.3.0\n"),
@@ -312,8 +312,8 @@ class OpenPullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -351,7 +351,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -359,7 +359,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).autoMerge = "squash"
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
         val catalogWorkspace = runner.newWorkspace()
@@ -381,8 +381,8 @@ class OpenPullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -424,7 +424,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
+            .run(gitHubToken = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -432,7 +432,7 @@ class OpenPullRequestTest {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         repository.squashMerge(branch = AUTO_MERGE_BRANCH, message = "build(deps): update com.squareup.okio:okio to 3.16.0 (#1)")
         gitHubServer.pullRequest(head = AUTO_MERGE_BRANCH).state = "closed"
         val catalogWorkspace = runner.newWorkspace()
@@ -454,8 +454,13 @@ class OpenPullRequestTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token", autoMerge = "squash", autoMergeUpdateTypes = "minor,patch")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog =
+            updateCatalog.run(
+                gitHubToken = "fake-github-token",
+                autoMerge = "squash",
+                autoMergeUpdateTypes = "minor,patch",
+            )
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)

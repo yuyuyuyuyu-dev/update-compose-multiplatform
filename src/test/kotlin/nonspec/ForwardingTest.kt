@@ -104,7 +104,7 @@ class ForwardingTest {
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
-            ).run(token = "fake-github-token")
+            ).run(gitHubToken = "fake-github-token")
         val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
         val published =
@@ -112,7 +112,7 @@ class ForwardingTest {
                 runnerPaths = runner.paths(workspace = publishWorkspace),
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
-            ).run(token = "fake-app-token", appSlug = "fake-app")
+            ).run(appToken = "fake-app-token", appSlug = "fake-app")
         return Pair(first = updatedCatalog, second = published)
     }
 }

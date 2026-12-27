@@ -10,11 +10,11 @@ class PublishJob(
     private val workspace = Workspace(root = runnerPaths.workspace)
 
     fun run(
-        token: String?,
+        appToken: String?,
         appSlug: String?,
     ): Result<Unit> =
         runningJob {
-            check(!token.isNullOrEmpty() && !appSlug.isNullOrEmpty()) {
+            check(!appToken.isNullOrEmpty() && !appSlug.isNullOrEmpty()) {
                 "Pass the app-client-id input and the app-private-key secret, " +
                     "so that the workflow can create a token for the GitHub App."
             }
@@ -28,7 +28,7 @@ class PublishJob(
             }
             Publication(
                 updates = updates,
-                github = GitHub(endpoint = gitHubEndpoint, token = token, logDestination = logDestination),
+                github = GitHub(endpoint = gitHubEndpoint, token = appToken, logDestination = logDestination),
                 appSlug = appSlug,
                 base = eventField(event = runnerPaths.event, "repository", "default_branch"),
             )

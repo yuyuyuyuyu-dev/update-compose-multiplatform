@@ -77,8 +77,8 @@ class PullRequestSpec {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -166,9 +166,9 @@ class PullRequestSpec {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -222,7 +222,7 @@ class PullRequestSpec {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -230,7 +230,7 @@ class PullRequestSpec {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
@@ -251,8 +251,8 @@ class PullRequestSpec {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -319,7 +319,7 @@ class PullRequestSpec {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-github-token")
+            .run(gitHubToken = "fake-github-token")
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
         PublishJob(
@@ -327,7 +327,7 @@ class PullRequestSpec {
             gitHubEndpoint = gitHubEndpoint,
             logDestination = runner.log,
         )
-            .run(token = "fake-app-token", appSlug = "fake-app")
+            .run(appToken = "fake-app-token", appSlug = "fake-app")
         repository.pushCommit(
             branch = MANUAL_MERGE_BRANCH,
             message = "fix: follow the API change of Ktor 3.3.0",
@@ -353,8 +353,8 @@ class PullRequestSpec {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)

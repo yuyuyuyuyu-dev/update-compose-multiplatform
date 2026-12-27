@@ -93,8 +93,8 @@ class ChangedFilesTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -156,9 +156,9 @@ class ChangedFilesTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -209,9 +209,9 @@ class ChangedFilesTest {
             )
 
         // Act
-        val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
         val updatedLockFiles = updateLockFiles.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)

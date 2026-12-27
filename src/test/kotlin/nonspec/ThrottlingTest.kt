@@ -87,8 +87,8 @@ class ThrottlingTest {
                         )
 
                     // Act
-                    val updatedCatalog = updateCatalog.run(token = "fake-github-token")
-                    val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+                    val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+                    val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
                     // Assert
                     assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -147,7 +147,7 @@ class ThrottlingTest {
                 )
 
             // Act
-            val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+            val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
             // Assert
             assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -180,7 +180,7 @@ class ThrottlingTest {
             val updateCatalog = updateVersionCatalogJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
-            val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+            val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
             // Assert
             assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
@@ -205,7 +205,7 @@ class ThrottlingTest {
             val updateCatalog = updateVersionCatalogJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
             // Act
-            val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+            val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
             // Assert
             assertEquals(
@@ -242,7 +242,7 @@ class ThrottlingTest {
                 val updateCatalog = updateVersionCatalogJob(mavenRepositoryUrls = mavenServer.urls.map { mavenProxy.proxied(url = it) })
 
                 // Act
-                val updatedCatalog = updateCatalog.run(token = "fake-github-token")
+                val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
 
                 // Assert
                 assertEquals(
