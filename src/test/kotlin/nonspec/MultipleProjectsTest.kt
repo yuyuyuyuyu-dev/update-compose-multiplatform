@@ -4,6 +4,7 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateLockFilesJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionCatalogUpdates
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
@@ -177,7 +178,7 @@ class MultipleProjectsTest {
         assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
     }
 
-    private fun runUpdateVersionCatalogJob(projectDirectoriesToUpdate: List<String>): Result<Unit> {
+    private fun runUpdateVersionCatalogJob(projectDirectoriesToUpdate: List<String>): Result<VersionCatalogUpdates> {
         val workspace = runner.newWorkspace()
         repository.clone(destination = workspace)
         return UpdateVersionCatalogJob(

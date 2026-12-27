@@ -2,14 +2,14 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform
 
 import kotlinx.serialization.Serializable
 
-const val VERSION_CATALOG_UPDATES_FILE = "version-catalog-updates.json"
-
 @Serializable
 class VersionCatalogUpdates(
     val baseCommit: String,
     val projectDirectories: List<String>,
     val branches: List<BranchUpdate>,
-)
+) {
+    val updatesLockFiles: Boolean get() = branches.any { it.updatesLockFiles }
+}
 
 @Serializable
 class BranchUpdate(

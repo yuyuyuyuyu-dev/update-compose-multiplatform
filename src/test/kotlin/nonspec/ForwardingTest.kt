@@ -3,6 +3,7 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionCatalogUpdates
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeChangelogServer
@@ -94,7 +95,7 @@ class ForwardingTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
     }
 
-    private fun runJobs(mavenRepositoryUrls: List<String>): Pair<Result<Unit>, Result<Unit>> {
+    private fun runJobs(mavenRepositoryUrls: List<String>): Pair<Result<VersionCatalogUpdates>, Result<Unit>> {
         val versionSources = VersionSources(changelogUrl = changelogServer.url, mavenRepositoryUrls = mavenRepositoryUrls)
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)

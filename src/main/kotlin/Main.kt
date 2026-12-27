@@ -16,12 +16,13 @@ private val versionSources =
 
 fun main(arguments: Array<String>) {
     val environment = System.getenv()
+    val temp = File(environment.getValue("RUNNER_TEMP"))
     val runnerPaths =
         RunnerPaths(
             workspace = File(environment.getValue("GITHUB_WORKSPACE")),
-            temp = File(environment.getValue("RUNNER_TEMP")),
             event = File(environment.getValue("GITHUB_EVENT_PATH")),
-            output = File(environment.getValue("GITHUB_OUTPUT")),
+            versionCatalogUpdates = temp.resolve("version-catalog-updates.json"),
+            lockFiles = temp.resolve("lock-files.json"),
         )
     val gitHubEndpoint =
         GitHubEndpoint(
@@ -45,6 +46,9 @@ fun main(arguments: Array<String>) {
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )
+                    .onSuccess { updates ->
+                        File(environment.getValue("GITHUB_OUTPUT")).appendText("updates-lock-files=${updates.updatesLockFiles}\n")
+                    }
             }
 
             "update-lock-files" -> {

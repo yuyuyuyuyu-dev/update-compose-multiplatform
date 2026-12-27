@@ -4,9 +4,9 @@ import java.io.File
 
 class RunnerPaths(
     val workspace: File,
-    val temp: File,
     val event: File,
-    val output: File,
+    val versionCatalogUpdates: File,
+    val lockFiles: File,
 )
 
 class VersionSources(
@@ -18,7 +18,7 @@ class JobFailure(
     message: String,
 ) : Exception(message)
 
-fun runningJob(job: () -> Unit): Result<Unit> =
+fun <T> runningJob(job: () -> T): Result<T> =
     try {
         Result.success(job())
     } catch (failure: IllegalStateException) {

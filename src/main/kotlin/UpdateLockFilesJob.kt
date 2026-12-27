@@ -9,14 +9,13 @@ class UpdateLockFilesJob(
 
     fun run(): Result<Unit> =
         runningJob {
-            val updates =
-                Json.decodeFromString<VersionCatalogUpdates>(runnerPaths.temp.resolve(VERSION_CATALOG_UPDATES_FILE).readText())
+            val updates = Json.decodeFromString<VersionCatalogUpdates>(runnerPaths.versionCatalogUpdates.readText())
             val projects = updates.projectDirectories.map { Project(directoryAsPassed = it) }
             val lockFiles =
                 updates.branches.filter { it.updatesLockFiles }.associate { branch ->
                     branch.name to updatedLockFiles(projects = projects, baseCommit = updates.baseCommit, branch = branch)
                 }
-            runnerPaths.temp.resolve(LOCK_FILES_FILE).writeText(Json.encodeToString(lockFiles))
+            runnerPaths.lockFiles.writeText(Json.encodeToString(lockFiles))
         }
 
     private fun updatedLockFiles(

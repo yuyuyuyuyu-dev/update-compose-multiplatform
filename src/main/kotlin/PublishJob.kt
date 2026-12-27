@@ -18,8 +18,7 @@ class PublishJob(
                 "Pass the app-client-id input and the app-private-key secret, " +
                     "so that the workflow can create a token for the GitHub App."
             }
-            val updates =
-                Json.decodeFromString<VersionCatalogUpdates>(runnerPaths.temp.resolve(VERSION_CATALOG_UPDATES_FILE).readText())
+            val updates = Json.decodeFromString<VersionCatalogUpdates>(runnerPaths.versionCatalogUpdates.readText())
             if (workspace.git("rev-parse", "HEAD") != updates.baseCommit) {
                 logDestination.appendLine(
                     "::warning::The default branch moved during the run, so nothing is published. The next run updates it.",
@@ -61,8 +60,7 @@ class PublishJob(
             if (branches.isEmpty()) {
                 return emptyMap()
             }
-            val lockFiles =
-                Json.decodeFromString<Map<String, Map<String, String>>>(runnerPaths.temp.resolve(LOCK_FILES_FILE).readText())
+            val lockFiles = Json.decodeFromString<Map<String, Map<String, String>>>(runnerPaths.lockFiles.readText())
             val paths = projects.flatMap { projectLockFiles(project = it, workspace = workspace).keys }.toSet()
             val expectedPaths = branches.associateWith { paths }
             val wrong = (expectedPaths.keys + lockFiles.keys).filter { lockFiles[it]?.keys != expectedPaths[it] }

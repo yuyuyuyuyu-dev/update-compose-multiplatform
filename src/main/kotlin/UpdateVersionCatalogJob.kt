@@ -15,7 +15,7 @@ class UpdateVersionCatalogJob(
         projectDirectoriesToUpdate: List<String> = emptyList(),
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
-    ): Result<Unit> =
+    ): Result<VersionCatalogUpdates> =
         runningJob {
             val settings =
                 Settings(
@@ -46,8 +46,8 @@ class UpdateVersionCatalogJob(
                             )
                         },
                 )
-            runnerPaths.temp.resolve(VERSION_CATALOG_UPDATES_FILE).writeText(Json.encodeToString(updates))
-            runnerPaths.output.appendText("updates-lock-files=${updates.branches.any { it.updatesLockFiles }}\n")
+            runnerPaths.versionCatalogUpdates.writeText(Json.encodeToString(updates))
+            updates
         }
 
     private fun dependencyUpdates(

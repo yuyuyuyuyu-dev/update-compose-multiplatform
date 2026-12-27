@@ -62,10 +62,9 @@ class HandoverTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
-        val catalogPaths = runner.paths(workspace = catalogWorkspace)
         val updateCatalog =
             UpdateVersionCatalogJob(
-                runnerPaths = catalogPaths,
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -76,7 +75,7 @@ class HandoverTest {
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
-        assertEquals(expected = "updates-lock-files=true\n", actual = catalogPaths.output.readText())
+        assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
     }
 
     @Test
@@ -92,10 +91,9 @@ class HandoverTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
-        val catalogPaths = runner.paths(workspace = catalogWorkspace)
         val updateCatalog =
             UpdateVersionCatalogJob(
-                runnerPaths = catalogPaths,
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
@@ -106,7 +104,7 @@ class HandoverTest {
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
-        assertEquals(expected = "updates-lock-files=false\n", actual = catalogPaths.output.readText())
+        assertEquals(expected = false, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
     }
 
     @Test
