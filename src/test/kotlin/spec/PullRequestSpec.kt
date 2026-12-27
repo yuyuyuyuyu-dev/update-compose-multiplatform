@@ -167,11 +167,12 @@ class PullRequestSpec {
 
         // Act
         val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
         val updatedLockFiles = updateLockFiles.run()
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
