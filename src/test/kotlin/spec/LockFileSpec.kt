@@ -88,6 +88,7 @@ class LockFileSpec {
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
         assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
@@ -154,6 +155,7 @@ class LockFileSpec {
 
         // Assert
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
         assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(

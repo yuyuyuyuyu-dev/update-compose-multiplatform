@@ -49,36 +49,6 @@ class HandoverTest {
         GitHubEndpoint(apiUrl = gitHubServer.apiUrl, graphqlUrl = gitHubServer.graphqlUrl, repository = REPOSITORY)
 
     @Test
-    fun `should ask for the lock files to be updated when the project has one`() {
-        // Arrange
-        repository
-            .add(
-                GitEntry(path = CATALOG, body = catalog(ktor = "3.3.0")),
-                GitEntry(path = "kotlin-js-store/yarn.lock", body = "Resolved before\n"),
-                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
-            )
-            .commit(message = "Initial commit")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
-        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val catalogWorkspace = runner.newWorkspace()
-        repository.clone(destination = catalogWorkspace)
-        val updateCatalog =
-            UpdateVersionCatalogJob(
-                runnerPaths = runner.paths(workspace = catalogWorkspace),
-                versionSources = versionSources,
-                gitHubEndpoint = gitHubEndpoint,
-                logDestination = runner.log,
-            )
-
-        // Act
-        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
-
-        // Assert
-        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
-        assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
-    }
-
-    @Test
     fun `should not ask for the lock files to be updated when the project has none`() {
         // Arrange
         repository
