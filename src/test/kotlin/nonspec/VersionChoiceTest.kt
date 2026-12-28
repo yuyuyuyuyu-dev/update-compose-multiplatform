@@ -2,7 +2,7 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
-import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
@@ -69,12 +69,13 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.9.6")
         mavenServer.publish(coordinates = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.10.0")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -82,17 +83,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -117,12 +117,13 @@ class VersionChoiceTest {
             )
             .commit(message = "Initial commit")
         changelogServer.text = changelogNamed(name = "second-beta.md")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -130,17 +131,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected =
@@ -178,12 +178,13 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -191,17 +192,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -235,12 +235,13 @@ class VersionChoiceTest {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-cio", version = "3.2.0")
         mavenServer.publish(coordinates = "io.ktor:ktor-client-cio", version = "3.3.0")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -248,17 +249,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertContains(charSequence = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG), other = "ktor = \"3.3.0\"")
         assertEquals(expected = "build(deps): update ktor to 3.3.0", actual = gitHubServer.pullRequest(head = MANUAL_MERGE_BRANCH).title)
@@ -283,12 +283,13 @@ class VersionChoiceTest {
             .commit(message = "Initial commit")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.15.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -296,17 +297,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertContains(
             iterable = runner.log.lines(),
@@ -358,12 +358,13 @@ class VersionChoiceTest {
         mavenServer.publish(coordinates = "com.squareup.okio:okio", version = "3.16.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio-fakefilesystem", version = "3.15.0")
         mavenServer.publish(coordinates = "com.squareup.okio:okio-fakefilesystem", version = "3.16.0")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -371,17 +372,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = nothingChanged, actual = outcome())
     }
@@ -413,12 +413,13 @@ class VersionChoiceTest {
         mavenServer.publish(coordinates = "com.google.guava:guava", version = "33.1.0-jre")
         mavenServer.publish(coordinates = "com.google.guava:guava", version = "33.1.0-android")
         mavenServer.publish(coordinates = "com.google.guava:guava", version = "33.2.0-android")
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -426,17 +427,16 @@ class VersionChoiceTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
 
         // Act
-        val updated = update.run()
-        val published = publish.run(token = "fake-app-token", appSlug = "fake-app")
+        val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected = "build(deps): update com.google.guava:guava to 33.1.0-jre",

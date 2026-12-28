@@ -1,8 +1,8 @@
 package dev.yuyuyuyuyu.updatecomposemultiplatform
 
-fun title(units: List<UpdateUnit>): String {
-    val first = units.firstOrNull() ?: return "build(deps): update the lock files"
-    return when (val others = units.size - 1) {
+fun title(dependencies: List<DependencyUpdate>): String {
+    val first = dependencies.firstOrNull() ?: return "build(deps): update the lock files"
+    return when (val others = dependencies.size - 1) {
         0 -> "build(deps): update ${first.name} to ${first.to}"
         1 -> "build(deps): update ${first.name} and 1 other dependency"
         else -> "build(deps): update ${first.name} and $others other dependencies"
@@ -11,26 +11,24 @@ fun title(units: List<UpdateUnit>): String {
 
 fun body(
     catalogs: List<String>,
-    units: List<UpdateUnit>,
-    releaseUrls: Map<Change, String>,
+    dependencies: List<DependencyUpdate>,
     lockFiles: List<LockFiles>,
 ): String =
     buildString {
-        if (units.isEmpty()) {
+        if (dependencies.isEmpty()) {
             appendLine("Updates the lock files. The dependencies in ${listed(items = catalogs.map { "`$it`" })} are already up to date.")
             appendLine()
         } else {
-            appendDependencies(catalogs = catalogs, units = units, releaseUrls = releaseUrls)
+            appendDependencies(catalogs = catalogs, dependencies = dependencies)
         }
         lockFiles.forEach { appendLine(lockFileLine(lockFiles = it)) }
     }
 
 private fun StringBuilder.appendDependencies(
     catalogs: List<String>,
-    units: List<UpdateUnit>,
-    releaseUrls: Map<Change, String>,
+    dependencies: List<DependencyUpdate>,
 ) {
-    val changes = units.flatMap { it.changes }
+    val changes = dependencies.flatMap { it.changes }
     catalogs.forEach { catalog ->
         val changesInCatalog = changes.filter { it.catalogPath == catalog }
         if (changesInCatalog.isNotEmpty()) {
@@ -38,16 +36,16 @@ private fun StringBuilder.appendDependencies(
             appendLine()
             appendLine("| Dependency | Version | From | To |")
             appendLine("| --- | --- | --- | --- |")
-            changesInCatalog.forEach { appendLine(row(change = it, releaseUrl = releaseUrls[it])) }
+            changesInCatalog.forEach { appendLine(row(change = it)) }
             appendLine()
         }
     }
-    if (units.any { it.name == COMPOSE_NAME }) {
+    if (dependencies.any { it.name == COMPOSE_NAME }) {
         append("- Compose Multiplatform is the latest release in the Compose Multiplatform CHANGELOG ")
         append("that it can move to, and the libraries paired with it are the versions ")
         appendLine("that the CHANGELOG lists for that release.")
     }
-    if (units.any { it.name != COMPOSE_NAME }) {
+    if (dependencies.any { it.name != COMPOSE_NAME }) {
         append("- The other dependencies are the latest versions in Maven Central, ")
         appendLine("the Google Maven repository and the Gradle Plugin Portal.")
     }
@@ -55,13 +53,10 @@ private fun StringBuilder.appendDependencies(
     appendLine("A prerelease moves to a later prerelease of the same version, or to a stable version.")
 }
 
-private fun row(
-    change: Change,
-    releaseUrl: String?,
-): String {
-    val dependents = change.slot.modules.joinToString(", ") { "`${it.coordinates}`" }
-    val to = releaseUrl?.let { "[`${change.to}`]($it)" } ?: "`${change.to}`"
-    return "| $dependents | `${change.slot.label}` | `${change.slot.current}` | $to |"
+private fun row(change: VersionChange): String {
+    val dependents = change.dependents.joinToString(", ") { "`$it`" }
+    val to = change.releaseUrl?.let { "[`${change.to}`]($it)" } ?: "`${change.to}`"
+    return "| $dependents | `${change.label}` | `${change.from}` | $to |"
 }
 
 private fun lockFileLine(lockFiles: LockFiles): String {

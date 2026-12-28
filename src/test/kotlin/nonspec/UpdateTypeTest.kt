@@ -2,7 +2,7 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
-import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.AUTO_MERGE_BRANCH
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
@@ -120,12 +120,13 @@ class UpdateTypeTest {
     }
 
     private fun updateAndPublishWithAutoMerge(autoMergeUpdateTypes: String) {
-        val updateWorkspace = runner.newWorkspace()
-        repository.clone(destination = updateWorkspace)
-        val update =
-            UpdateJob(
-                runnerPaths = runner.paths(workspace = updateWorkspace),
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
                 versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
         val publishWorkspace = runner.newWorkspace()
@@ -133,19 +134,17 @@ class UpdateTypeTest {
         val publish =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
-                versionSources = versionSources,
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
-        val updated = update.run(autoMerge = "squash", autoMergeUpdateTypes = autoMergeUpdateTypes)
-        val published =
-            publish.run(
-                token = "fake-app-token",
-                appSlug = "fake-app",
+        val updatedCatalog =
+            updateCatalog.run(
+                gitHubToken = "fake-github-token",
                 autoMerge = "squash",
                 autoMergeUpdateTypes = autoMergeUpdateTypes,
             )
-        assertTrue(actual = updated.isSuccess, message = updated.exceptionOrNull()?.message)
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
     }
 }

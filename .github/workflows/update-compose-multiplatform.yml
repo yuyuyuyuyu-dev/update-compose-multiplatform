@@ -25,8 +25,67 @@ concurrency:
   group: chore/update-dependencies
   cancel-in-progress: false
 jobs:
-  update-dependencies:
-    name: Update the dependencies
+  update-version-catalog:
+    name: Update the version catalog
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      workflow-version: ${{ steps.find-workflow-version.outputs.workflow-version }}
+      base-commit: ${{ steps.check-out-repository.outputs.commit }}
+      updates-artifact-id: ${{ steps.hand-over-updates.outputs.artifact-id }}
+      updates-lock-files: ${{ steps.update-version-catalog.outputs.updates-lock-files }}
+    steps:
+      - name: Check out the repository
+        id: check-out-repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Find the version of this workflow
+        id: find-workflow-version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ job.workflow_repository }}
+          COMMIT: ${{ job.workflow_sha }}
+        run: |
+          set -o pipefail
+          version="$(
+            gh api --paginate "repos/$REPOSITORY/tags" \
+              | jq -r '.[] | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+"))) | .name' \
+              | sort \
+              | head -n 1
+          )"
+          if [ -z "$version" ]; then
+            echo "::error::Use a released version of this workflow, because $COMMIT is not released."
+            exit 1
+          fi
+          echo "workflow-version=$version" >> "$GITHUB_OUTPUT"
+      - name: Download the tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ job.workflow_repository }}
+          VERSION: ${{ steps.find-workflow-version.outputs.workflow-version }}
+        run: gh release download "$VERSION" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
+      - name: Update the version catalog
+        id: update-version-catalog
+        env:
+          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
+          AUTO_MERGE: ${{ inputs.auto-merge }}
+          AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update-version-catalog
+      - name: Hand over the updates
+        id: hand-over-updates
+        uses: actions/upload-artifact@v7
+        with:
+          name: version-catalog-updates
+          path: ${{ runner.temp }}/version-catalog-updates.json
+          retention-days: 1
+  update-lock-files:
+    name: Update the lock files
+    needs: update-version-catalog
+    if: ${{ needs.update-version-catalog.outputs.updates-lock-files == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,27 +93,15 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ needs.update-version-catalog.outputs.base-commit }}
           persist-credentials: false
       - &download-the-tool
         name: Download the tool
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ job.workflow_repository }}
-          COMMIT: ${{ job.workflow_sha }}
-        run: |
-          set -o pipefail
-          release="$(
-            gh api --paginate "repos/$REPOSITORY/tags" \
-              | jq -r '.[] | select(.commit.sha == env.COMMIT and (.name | test("^v[0-9]+[.][0-9]+[.][0-9]+"))) | .name' \
-              | sort \
-              | head -n 1
-          )"
-          if [ -z "$release" ]; then
-            echo "::error::Use a released version of this workflow, because $COMMIT is not released."
-            exit 1
-          fi
-          gh release download "$release" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
+          VERSION: ${{ needs.update-version-catalog.outputs.workflow-version }}
+        run: gh release download "$VERSION" --repo "$REPOSITORY" --pattern update-compose-multiplatform-all.jar --dir "$RUNNER_TEMP"
       - name: Set up the JDK
         uses: actions/setup-java@v6
         with:
@@ -63,29 +110,31 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Cache the Gradle dependencies
-        if: ${{ hashFiles('**/kotlin-js-store/**') != '' }}
         uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: update-compose-multiplatform-update-dependencies-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
-          restore-keys: update-compose-multiplatform-update-dependencies-${{ runner.os }}-
-      - name: Update the dependencies
-        env:
-          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
-          AUTO_MERGE: ${{ inputs.auto-merge }}
-          AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
-        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update
-      - name: Hand over the updates
+          key: update-compose-multiplatform-update-lock-files-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: update-compose-multiplatform-update-lock-files-${{ runner.os }}-
+      - &receive-the-updates
+        name: Receive the updates of the version catalog
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.update-version-catalog.outputs.updates-artifact-id }}
+          path: ${{ runner.temp }}
+      - name: Update the lock files
+        run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" update-lock-files
+      - name: Hand over the lock files
         uses: actions/upload-artifact@v7
         with:
-          name: updates
-          path: ${{ runner.temp }}/updates.json
+          name: lock-files
+          path: ${{ runner.temp }}/lock-files.json
           retention-days: 1
   publish-updates:
     name: Publish the updates
-    needs: update-dependencies
+    needs: [update-version-catalog, update-lock-files]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -103,16 +152,15 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           token: ${{ steps.app-token.outputs.token }}
       - *download-the-tool
-      - name: Receive the updates
+      - *receive-the-updates
+      - name: Receive the lock files
+        if: ${{ needs.update-lock-files.result == 'success' }}
         uses: actions/download-artifact@v8
         with:
-          name: updates
+          name: lock-files
           path: ${{ runner.temp }}
       - name: Publish the updates
         env:
-          PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
-          AUTO_MERGE: ${{ inputs.auto-merge }}
-          AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
-          TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: java -jar "$RUNNER_TEMP/update-compose-multiplatform-all.jar" publish

@@ -30,14 +30,12 @@ class Change(
     val to: Version,
 )
 
-class BranchUpdate(
+class PlannedBranch(
     val name: String,
     val units: List<UpdateUnit>,
     val autoMerge: String?,
-    val lockFilesOnly: Boolean,
-) {
-    val isPlanned: Boolean = units.isNotEmpty() || lockFilesOnly
-}
+    val updatesLockFiles: Boolean,
+)
 
 class Planner(
     private val settings: Settings,
@@ -45,40 +43,36 @@ class Planner(
     private val workspace: Workspace,
     private val logDestination: Appendable,
 ) {
-    fun branchUpdates(): List<BranchUpdate> {
+    fun plannedBranches(): List<PlannedBranch> {
         val units = plan()
         val autoMerged = units.filter { settings.autoMerges(type = it.type) }
-        val lockFilesOnly =
-            units.isEmpty() && settings.projects.any { projectLockFiles(project = it, workspace = workspace).isNotEmpty() }
+        val manuallyMerged = units - autoMerged.toSet()
+        val hasLockFiles = settings.projects.any { projectLockFiles(project = it, workspace = workspace).isNotEmpty() }
+        val updatesOnlyLockFiles = hasLockFiles && units.isEmpty()
         return listOf(
-            BranchUpdate(
+            PlannedBranch(
                 name = AUTO_MERGE_BRANCH,
                 units = autoMerged,
                 autoMerge = settings.autoMerge,
-                lockFilesOnly = lockFilesOnly && settings.enablesAutoMerge,
+                updatesLockFiles = if (updatesOnlyLockFiles) settings.enablesAutoMerge else hasLockFiles && autoMerged.isNotEmpty(),
             ),
-            BranchUpdate(
+            PlannedBranch(
                 name = MANUAL_MERGE_BRANCH,
-                units = units - autoMerged.toSet(),
+                units = manuallyMerged,
                 autoMerge = null,
-                lockFilesOnly = lockFilesOnly && !settings.enablesAutoMerge,
+                updatesLockFiles = if (updatesOnlyLockFiles) !settings.enablesAutoMerge else hasLockFiles && manuallyMerged.isNotEmpty(),
             ),
         )
     }
 
-    fun catalogs(update: BranchUpdate): Map<String, String> =
-        settings.projects.associate { project ->
-            val changes = update.units.flatMap { it.changes }.filter { it.catalogPath == project.catalogPath }
-            val text =
-                if (changes.isEmpty()) {
-                    workspace.file(path = project.catalogPath).readText()
-                } else {
-                    val catalog = versionCatalog(project = project)
-                    changes.forEach { catalog.set(slot = it.slot, version = it.to) }
-                    catalog.text()
-                }
-            project.catalogPath to text
+    fun updatedCatalogs(branch: PlannedBranch): Map<String, String> {
+        val changesByCatalog = branch.units.flatMap { it.changes }.groupBy { it.catalogPath }
+        return settings.projects.filter { it.catalogPath in changesByCatalog }.associate { project ->
+            val catalog = versionCatalog(project = project)
+            changesByCatalog.getValue(project.catalogPath).forEach { catalog.set(slot = it.slot, version = it.to) }
+            project.catalogPath to catalog.text()
         }
+    }
 
     private fun versionCatalog(project: Project): VersionCatalog = VersionCatalog(file = workspace.file(path = project.catalogPath))
 

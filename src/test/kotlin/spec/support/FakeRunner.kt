@@ -16,7 +16,13 @@ class FakeRunner : AutoCloseable {
         return root.resolve("workspace-$workspaceCount").apply { mkdirs() }
     }
 
-    fun paths(workspace: File): RunnerPaths = RunnerPaths(workspace = workspace, temp = temp, event = event)
+    fun paths(workspace: File): RunnerPaths =
+        RunnerPaths(
+            workspace = workspace,
+            event = event,
+            versionCatalogUpdates = temp.resolve("version-catalog-updates.json"),
+            lockFiles = temp.resolve("lock-files.json"),
+        )
 
     override fun close() {
         root.deleteRecursively()
