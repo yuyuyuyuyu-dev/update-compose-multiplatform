@@ -222,23 +222,25 @@ class PullRequestSpec {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val earlierCatalogWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierCatalogWorkspace)
-        UpdateVersionCatalogJob(
-            runnerPaths = runner.paths(workspace = earlierCatalogWorkspace),
-            versionSources = versionSources,
-            gitHubEndpoint = gitHubEndpoint,
-            logDestination = runner.log,
-        )
-            .run(gitHubToken = "fake-github-token")
-            .getOrThrow()
+        val earlierUpdatedCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = earlierCatalogWorkspace),
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+                .run(gitHubToken = "fake-github-token")
+        assertTrue(actual = earlierUpdatedCatalog.isSuccess, message = earlierUpdatedCatalog.exceptionOrNull()?.message)
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
-        PublishJob(
-            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
-            gitHubEndpoint = gitHubEndpoint,
-            logDestination = runner.log,
-        )
-            .run(appToken = "fake-app-token", appSlug = "fake-app")
-            .getOrThrow()
+        val earlierPublished =
+            PublishJob(
+                runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+                .run(appToken = "fake-app-token", appSlug = "fake-app")
+        assertTrue(actual = earlierPublished.isSuccess, message = earlierPublished.exceptionOrNull()?.message)
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.4.0")
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
@@ -321,23 +323,25 @@ class PullRequestSpec {
         mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0")
         val earlierCatalogWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierCatalogWorkspace)
-        UpdateVersionCatalogJob(
-            runnerPaths = runner.paths(workspace = earlierCatalogWorkspace),
-            versionSources = versionSources,
-            gitHubEndpoint = gitHubEndpoint,
-            logDestination = runner.log,
-        )
-            .run(gitHubToken = "fake-github-token")
-            .getOrThrow()
+        val earlierUpdatedCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = earlierCatalogWorkspace),
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+                .run(gitHubToken = "fake-github-token")
+        assertTrue(actual = earlierUpdatedCatalog.isSuccess, message = earlierUpdatedCatalog.exceptionOrNull()?.message)
         val earlierPublishWorkspace = runner.newWorkspace()
         repository.clone(destination = earlierPublishWorkspace)
-        PublishJob(
-            runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
-            gitHubEndpoint = gitHubEndpoint,
-            logDestination = runner.log,
-        )
-            .run(appToken = "fake-app-token", appSlug = "fake-app")
-            .getOrThrow()
+        val earlierPublished =
+            PublishJob(
+                runnerPaths = runner.paths(workspace = earlierPublishWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+                .run(appToken = "fake-app-token", appSlug = "fake-app")
+        assertTrue(actual = earlierPublished.isSuccess, message = earlierPublished.exceptionOrNull()?.message)
         repository.pushCommit(
             branch = MANUAL_MERGE_BRANCH,
             message = "fix: follow the API change of Ktor 3.3.0",
