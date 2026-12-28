@@ -23,6 +23,7 @@ import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class VersionCatalogSpec {
     @AutoClose
@@ -267,8 +268,12 @@ class VersionCatalogSpec {
         // Act
         val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token", projectDirectoriesToUpdate = listOf(".", "example"))
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
-        assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
-        val updatedLockFiles = updateLockFiles.run()
+        val updatedLockFiles =
+            if (updatedCatalog.getOrThrow().updatesLockFiles) {
+                updateLockFiles.run()
+            } else {
+                fail(message = "The workflow would skip the job that updates the lock files.")
+            }
         assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
