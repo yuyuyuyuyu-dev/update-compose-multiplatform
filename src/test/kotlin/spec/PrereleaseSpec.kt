@@ -78,10 +78,10 @@ class PrereleaseSpec {
 
         // Act
         val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = catalog(ktor = "3.3.0-beta01"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
         assertEquals(
@@ -126,10 +126,10 @@ class PrereleaseSpec {
 
         // Act
         val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = catalog(ktor = "3.2.1"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
         assertEquals(
@@ -174,10 +174,10 @@ class PrereleaseSpec {
 
         // Act
         val updatedCatalog = updateCatalog.run(gitHubToken = "fake-github-token")
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(expected = catalog(ktor = "3.3.0"), actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG))
         assertEquals(

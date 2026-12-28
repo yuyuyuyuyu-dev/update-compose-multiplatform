@@ -86,10 +86,10 @@ class LockFileSpec {
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
         val updatedLockFiles = updateLockFiles.run()
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected = resolvedLockFile(task = "kotlinUpgradeYarnLock", catalog = catalog(ktor = "3.3.0")),
@@ -153,10 +153,10 @@ class LockFileSpec {
         assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         assertEquals(expected = true, actual = updatedCatalog.getOrNull()?.updatesLockFiles)
         val updatedLockFiles = updateLockFiles.run()
+        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
 
         // Assert
-        assertTrue(actual = updatedLockFiles.isSuccess, message = updatedLockFiles.exceptionOrNull()?.message)
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
         assertEquals(
             expected = resolvedLockFile(task = "kotlinUpgradePackageLock", catalog = catalog(ktor = "3.3.0")),
