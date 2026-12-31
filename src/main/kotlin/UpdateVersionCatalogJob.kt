@@ -13,6 +13,7 @@ class UpdateVersionCatalogJob(
     fun run(
         gitHubToken: String,
         projectDirectoriesToUpdate: List<String> = emptyList(),
+        dependenciesAllowingPrereleases: String? = null,
         autoMerge: String? = null,
         autoMergeUpdateTypes: String? = null,
     ): Result<VersionCatalogUpdates> =
@@ -20,6 +21,7 @@ class UpdateVersionCatalogJob(
             val settings =
                 Settings(
                     projectDirectoriesToUpdate = projectDirectoriesToUpdate,
+                    dependenciesAllowingPrereleases = dependenciesAllowingPrereleases,
                     autoMerge = autoMerge,
                     autoMergeUpdateTypes = autoMergeUpdateTypes,
                     workspace = workspace,

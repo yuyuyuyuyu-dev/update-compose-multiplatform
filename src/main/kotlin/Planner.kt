@@ -89,11 +89,25 @@ class Planner(
                 composeUnit(project = project, slots = slots, changelog = changelog, groups = groups)
             }
         val otherSlots = catalogs.mapValues { (project, catalog) -> catalog.slots - composeSlots.getValue(project).toSet() }
+        warnOfDependenciesAllowingPrereleasesInVain(
+            updatableModules =
+                modulesOfComposeItself(slots = composeSlots.values.flatten(), groups = groups) +
+                    otherSlots.values.flatten().flatMap { it.modules },
+        )
         val versions =
             MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination)
                 .versions(modules = otherSlots.values.flatten().flatMap { it.modules }.distinct())
         val otherUnits = otherSlots.flatMap { (project, slots) -> otherUnits(project = project, slots = slots, versions = versions) }
         return sameUpdatesMerged(units = composeUnits + otherUnits)
+    }
+
+    private fun warnOfDependenciesAllowingPrereleasesInVain(updatableModules: List<Module>) {
+        (settings.dependenciesAllowingPrereleases - updatableModules.map { it.coordinates }.toSet()).forEach {
+            logDestination.appendLine(
+                "::warning::$it in dependencies-allowing-prereleases has no effect, because no version catalog has a version for it " +
+                    "that can be updated on its own.",
+            )
+        }
     }
 
     private fun composeUnit(
@@ -117,7 +131,11 @@ class Planner(
                 "but has ${listed(items = composeVersions.map(Version::toString))}."
         }
         val current = composeVersions.single()
-        val release = current.newest(candidates = changelog.releases())
+        val release =
+            current.newest(
+                candidates = changelog.releases(),
+                allowsPrereleases = settings.allowsPrereleases(modules = modulesOfComposeItself(slots = slots, groups = groups)),
+            )
         if (release == current) {
             return null
         }
@@ -151,7 +169,11 @@ class Planner(
                 null
             } else {
                 val available = slot.modules.map { versions.getValue(it) }.reduce { common, next -> common intersect next }
-                val target = slot.current.newest(candidates = available)
+                val target =
+                    slot.current.newest(
+                        candidates = available,
+                        allowsPrereleases = settings.allowsPrereleases(modules = slot.modules),
+                    )
                 if (target == slot.current) {
                     null
                 } else {
@@ -174,6 +196,11 @@ private fun sameUpdatesMerged(units: List<UpdateUnit>): List<UpdateUnit> =
             val first = same.first()
             UpdateUnit(name = first.name, from = first.from, to = first.to, changes = same.flatMap { it.changes })
         }
+
+private fun modulesOfComposeItself(
+    slots: List<Slot>,
+    groups: List<LibraryGroup>,
+): List<Module> = slots.flatMap { it.modules }.filter { composeKind(module = it, groups = groups) == COMPOSE_NAME }
 
 private fun composeKind(
     module: Module,
