@@ -3,6 +3,7 @@ package dev.yuyuyuyuyu.updatecomposemultiplatform.nonspec
 import dev.yuyuyuyuyu.updatecomposemultiplatform.GitHubEndpoint
 import dev.yuyuyuyuyu.updatecomposemultiplatform.PublishJob
 import dev.yuyuyuyuyu.updatecomposemultiplatform.UpdateVersionCatalogJob
+import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionCatalogUpdates
 import dev.yuyuyuyuyu.updatecomposemultiplatform.VersionSources
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.CATALOG
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.FakeGitHubServer
@@ -18,7 +19,6 @@ import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.catalog
 import dev.yuyuyuyuyu.updatecomposemultiplatform.spec.support.everyLibraryGroup
 import org.junit.jupiter.api.AutoClose
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -168,34 +168,64 @@ class DependenciesAllowingPrereleasesTest {
     }
 
     @Test
-    fun `should warn about listed dependencies that no version catalog has or that are paired with Compose Multiplatform`() {
+    fun `should fail without changing anything when listed dependencies cannot be updated on their own`() {
         // Arrange
         commitCatalog(
             body =
                 everyLibraryGroup(
-                    compose = "1.10.3",
-                    material3 = "1.10.0-alpha08",
-                    adaptive = "1.2.1",
-                    lifecycle = "2.10.0",
-                    navigation = "2.9.3",
+                    compose = "1.10.1",
+                    material3 = "1.10.0-alpha06",
+                    adaptive = "1.2.0",
+                    lifecycle = "2.9.6",
+                    navigation = "2.9.2",
                 ),
         )
         changelogServer.text = changelogNamed(name = "second-beta.md")
 
         // Act
-        updateAndPublish(
-            dependenciesAllowingPrereleases = "com.example:missing\norg.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
-        )
+        val updatedCatalog =
+            updateCatalog(
+                dependenciesAllowingPrereleases = "com.example:missing\norg.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose",
+            )
 
         // Assert
-        listOf("com.example:missing", "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose").forEach {
-            assertContains(
-                iterable = runner.log.lines(),
-                element =
-                    "::warning::$it in dependencies-allowing-prereleases has no effect, " +
-                        "because no version catalog has a version for it that can be updated on its own.",
-            )
-        }
+        assertEquals(
+            expected =
+                listOf(
+                    "::error::com.example:missing in dependencies-allowing-prereleases has no version to update in the version catalog. " +
+                        "Correct its name, or remove it from the list.",
+                    "::error::org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose in dependencies-allowing-prereleases " +
+                        "always follows the version of Compose Multiplatform. " +
+                        "Remove it from the list, or list org.jetbrains.compose instead to update both to prereleases.",
+                ),
+            actual = updatedCatalog.exceptionOrNull()?.message?.lines(),
+        )
+        assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
+    }
+
+    @Test
+    fun `should suggest listing the Compose Multiplatform library when the catalog has no Compose Multiplatform plugin`() {
+        // Arrange
+        commitCatalog(
+            body =
+                """
+                [libraries]
+                compose-gradle-plugin = "org.jetbrains.compose:compose-gradle-plugin:1.10.1"
+                compose-ui = "org.jetbrains.compose.ui:ui:1.10.1"
+                """.trimIndent() + "\n",
+        )
+
+        // Act
+        val updatedCatalog = updateCatalog(dependenciesAllowingPrereleases = "org.jetbrains.compose.ui:ui")
+
+        // Assert
+        assertEquals(
+            expected =
+                "::error::org.jetbrains.compose.ui:ui in dependencies-allowing-prereleases " +
+                    "always follows the version of Compose Multiplatform. " +
+                    "Remove it from the list, or list org.jetbrains.compose:compose-gradle-plugin instead to update both to prereleases.",
+            actual = updatedCatalog.exceptionOrNull()?.message,
+        )
         assertEquals(expected = Outcome(changedFiles = mapOf("main" to emptySet())), actual = outcome())
     }
 
@@ -232,31 +262,33 @@ class DependenciesAllowingPrereleasesTest {
         versions.forEach { mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = it) }
     }
 
-    private fun updateAndPublish(dependenciesAllowingPrereleases: String) {
+    private fun updateCatalog(dependenciesAllowingPrereleases: String): Result<VersionCatalogUpdates> {
         val catalogWorkspace = runner.newWorkspace()
         repository.clone(destination = catalogWorkspace)
-        val updateCatalog =
-            UpdateVersionCatalogJob(
-                runnerPaths = runner.paths(workspace = catalogWorkspace),
-                versionSources = versionSources,
-                gitHubEndpoint = gitHubEndpoint,
-                logDestination = runner.log,
+        return UpdateVersionCatalogJob(
+            runnerPaths = runner.paths(workspace = catalogWorkspace),
+            versionSources = versionSources,
+            gitHubEndpoint = gitHubEndpoint,
+            logDestination = runner.log,
+        )
+            .run(
+                gitHubToken = "fake-github-token",
+                dependenciesAllowingPrereleases = dependenciesAllowingPrereleases,
             )
+    }
+
+    private fun updateAndPublish(dependenciesAllowingPrereleases: String) {
+        val updatedCatalog = updateCatalog(dependenciesAllowingPrereleases = dependenciesAllowingPrereleases)
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
         val publishWorkspace = runner.newWorkspace()
         repository.clone(destination = publishWorkspace)
-        val publish =
+        val published =
             PublishJob(
                 runnerPaths = runner.paths(workspace = publishWorkspace),
                 gitHubEndpoint = gitHubEndpoint,
                 logDestination = runner.log,
             )
-        val updatedCatalog =
-            updateCatalog.run(
-                gitHubToken = "fake-github-token",
-                dependenciesAllowingPrereleases = dependenciesAllowingPrereleases,
-            )
-        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
-        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+                .run(appToken = "fake-app-token", appSlug = "fake-app")
         assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
     }
 

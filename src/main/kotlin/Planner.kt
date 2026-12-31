@@ -89,10 +89,10 @@ class Planner(
                 composeUnit(project = project, slots = slots, changelog = changelog, groups = groups)
             }
         val otherSlots = catalogs.mapValues { (project, catalog) -> catalog.slots - composeSlots.getValue(project).toSet() }
-        warnOfDependenciesAllowingPrereleasesInVain(
-            updatableModules =
-                modulesOfComposeItself(slots = composeSlots.values.flatten(), groups = groups) +
-                    otherSlots.values.flatten().flatMap { it.modules },
+        checkDependenciesAllowingPrereleases(
+            composeSlots = composeSlots.values.flatten(),
+            otherSlots = otherSlots.values.flatten(),
+            groups = groups,
         )
         val versions =
             MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination)
@@ -101,13 +101,26 @@ class Planner(
         return sameUpdatesMerged(units = composeUnits + otherUnits)
     }
 
-    private fun warnOfDependenciesAllowingPrereleasesInVain(updatableModules: List<Module>) {
-        (settings.dependenciesAllowingPrereleases - updatableModules.map { it.coordinates }.toSet()).forEach {
-            logDestination.appendLine(
-                "::warning::$it in dependencies-allowing-prereleases has no effect, because no version catalog has a version for it " +
-                    "that can be updated on its own.",
-            )
-        }
+    private fun checkDependenciesAllowingPrereleases(
+        composeSlots: List<Slot>,
+        otherSlots: List<Slot>,
+        groups: List<LibraryGroup>,
+    ) {
+        val composeItself = modulesOfComposeItself(slots = composeSlots, groups = groups)
+        val composeToList = (composeItself.firstOrNull { it.isPlugin } ?: composeItself.first()).coordinates
+        val following = composeSlots.flatMap { it.modules }.map { it.coordinates }
+        val updatable = (composeItself + otherSlots.flatMap { it.modules }).map { it.coordinates }
+        val problems =
+            (settings.dependenciesAllowingPrereleases - updatable.toSet()).map {
+                if (it in following) {
+                    "$it in dependencies-allowing-prereleases always follows the version of Compose Multiplatform. " +
+                        "Remove it from the list, or list $composeToList instead to update both to prereleases."
+                } else {
+                    "$it in dependencies-allowing-prereleases has no version to update in the version catalog. " +
+                        "Correct its name, or remove it from the list."
+                }
+            }
+        check(problems.isEmpty()) { problems.joinToString("\n") }
     }
 
     private fun composeUnit(
