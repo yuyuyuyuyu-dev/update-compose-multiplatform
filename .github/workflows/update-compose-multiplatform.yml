@@ -10,6 +10,8 @@ on:
         default: "21"
       project-directories-to-update:
         type: string
+      dependencies-allowing-prereleases:
+        type: string
       auto-merge:
         type: string
       auto-merge-update-types:
@@ -71,6 +73,7 @@ jobs:
         id: update-version-catalog
         env:
           PROJECT_DIRECTORIES_TO_UPDATE: ${{ inputs.project-directories-to-update }}
+          DEPENDENCIES_ALLOWING_PRERELEASES: ${{ inputs.dependencies-allowing-prereleases }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
           AUTO_MERGE_UPDATE_TYPES: ${{ inputs.auto-merge-update-types }}
           GITHUB_TOKEN: ${{ github.token }}

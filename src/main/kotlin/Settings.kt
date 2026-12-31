@@ -11,6 +11,7 @@ private val autoMergeMethods = listOf("disable", "squash", "merge", "rebase")
 
 class Settings(
     projectDirectoriesToUpdate: List<String>,
+    dependenciesAllowingPrereleases: String?,
     autoMerge: String?,
     autoMergeUpdateTypes: String?,
     workspace: Workspace,
@@ -22,6 +23,7 @@ class Settings(
             .ifEmpty { listOf(".") }
             .map { Project(directoryAsPassed = it) }
             .distinctBy { it.catalogPath }
+    val dependenciesAllowingPrereleases: Set<String> = onePerLine(text = dependenciesAllowingPrereleases).toSet()
     val autoMerge: String = autoMerge.orEmpty().ifEmpty { "disable" }
     val enablesAutoMerge: Boolean = this.autoMerge != "disable"
 
@@ -50,6 +52,8 @@ class Settings(
     }
 
     fun autoMerges(type: String): Boolean = enablesAutoMerge && type in autoMergeUpdateTypes
+
+    fun allowsPrereleases(modules: List<Module>): Boolean = modules.any { it.coordinates in dependenciesAllowingPrereleases }
 }
 
 fun eventField(
@@ -61,6 +65,13 @@ fun eventField(
     return (value as? JsonPrimitive)?.contentOrNull
         ?: error("The event of this run has no ${path.joinToString(".")}.")
 }
+
+private fun onePerLine(text: String?): List<String> =
+    text
+        .orEmpty()
+        .lines()
+        .map(String::trim)
+        .filter(String::isNotEmpty)
 
 private fun commaSeparated(text: String?): List<String> =
     text

@@ -89,11 +89,38 @@ class Planner(
                 composeUnit(project = project, slots = slots, changelog = changelog, groups = groups)
             }
         val otherSlots = catalogs.mapValues { (project, catalog) -> catalog.slots - composeSlots.getValue(project).toSet() }
+        checkDependenciesAllowingPrereleases(
+            composeSlots = composeSlots.values.flatten(),
+            otherSlots = otherSlots.values.flatten(),
+            groups = groups,
+        )
         val versions =
             MavenRepositories(urls = versionSources.mavenRepositoryUrls, logDestination = logDestination)
                 .versions(modules = otherSlots.values.flatten().flatMap { it.modules }.distinct())
         val otherUnits = otherSlots.flatMap { (project, slots) -> otherUnits(project = project, slots = slots, versions = versions) }
         return sameUpdatesMerged(units = composeUnits + otherUnits)
+    }
+
+    private fun checkDependenciesAllowingPrereleases(
+        composeSlots: List<Slot>,
+        otherSlots: List<Slot>,
+        groups: List<LibraryGroup>,
+    ) {
+        val composeItself = modulesOfComposeItself(slots = composeSlots, groups = groups)
+        val composeToList = (composeItself.firstOrNull { it.isPlugin } ?: composeItself.first()).coordinates
+        val following = composeSlots.flatMap { it.modules }.map { it.coordinates }
+        val updatable = (composeItself + otherSlots.flatMap { it.modules }).map { it.coordinates }
+        val problems =
+            (settings.dependenciesAllowingPrereleases - updatable.toSet()).map {
+                if (it in following) {
+                    "$it in dependencies-allowing-prereleases always follows the version of Compose Multiplatform. " +
+                        "Remove it from the list, or list $composeToList instead to update both to prereleases."
+                } else {
+                    "$it in dependencies-allowing-prereleases has no version to update in the version catalog. " +
+                        "Correct its name, or remove it from the list."
+                }
+            }
+        check(problems.isEmpty()) { problems.joinToString("\n") }
     }
 
     private fun composeUnit(
@@ -117,7 +144,11 @@ class Planner(
                 "but has ${listed(items = composeVersions.map(Version::toString))}."
         }
         val current = composeVersions.single()
-        val release = current.newest(candidates = changelog.releases())
+        val release =
+            current.newest(
+                candidates = changelog.releases(),
+                allowsPrereleases = settings.allowsPrereleases(modules = modulesOfComposeItself(slots = slots, groups = groups)),
+            )
         if (release == current) {
             return null
         }
@@ -151,7 +182,11 @@ class Planner(
                 null
             } else {
                 val available = slot.modules.map { versions.getValue(it) }.reduce { common, next -> common intersect next }
-                val target = slot.current.newest(candidates = available)
+                val target =
+                    slot.current.newest(
+                        candidates = available,
+                        allowsPrereleases = settings.allowsPrereleases(modules = slot.modules),
+                    )
                 if (target == slot.current) {
                     null
                 } else {
@@ -174,6 +209,11 @@ private fun sameUpdatesMerged(units: List<UpdateUnit>): List<UpdateUnit> =
             val first = same.first()
             UpdateUnit(name = first.name, from = first.from, to = first.to, changes = same.flatMap { it.changes })
         }
+
+private fun modulesOfComposeItself(
+    slots: List<Slot>,
+    groups: List<LibraryGroup>,
+): List<Module> = slots.flatMap { it.modules }.filter { composeKind(module = it, groups = groups) == COMPOSE_NAME }
 
 private fun composeKind(
     module: Module,

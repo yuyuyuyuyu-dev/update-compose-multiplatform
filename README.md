@@ -19,7 +19,7 @@ On each run, it reads `gradle/libs.versions.toml` of each project in your defaul
 
 - Moves Compose Multiplatform to the latest stable release in [its CHANGELOG](https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md), and the libraries that the CHANGELOG pairs with it to the versions listed for that release.
 - Moves every other library and plugin to its latest version in Maven Central, the Google Maven repository or the Gradle Plugin Portal.
-- Keeps a stable version on stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version.
+- Keeps a stable version on stable versions. A prerelease moves to a later prerelease of the same version, or to a stable version. The dependencies you list in `dependencies-allowing-prereleases` move to their latest version, even if it is a prerelease.
 - Updates the lock files that the project has on every run, whether or not a dependency was updated: `kotlin-js-store/yarn.lock`, `kotlin-js-store/wasm/yarn.lock`, `kotlin-js-store/package-lock.json` and `kotlin-js-store/wasm/package-lock.json`.
 - Opens a pull request with the changes, and links each new version to its GitHub release when one is found. While the pull request is open, later runs update it instead of opening another. With auto-merge turned on, the updates that may merge automatically go to a second pull request that has auto-merge enabled.
 
@@ -71,7 +71,7 @@ The file runs the workflow once a day. To run it on another schedule, see how to
 
 ### Options
 
-To enable auto-merge, update projects that are not at the root of your repository, or run Gradle on another JDK, add inputs under `with` in the file. With every option turned on, that part of the file becomes:
+To enable auto-merge, update projects that are not at the root of your repository, try prereleases of some dependencies, or run Gradle on another JDK, add inputs under `with` in the file. With every option turned on, that part of the file becomes:
 
 ```yaml
 with:
@@ -81,20 +81,24 @@ with:
   project-directories-to-update: |
     .
     example
+  dependencies-allowing-prereleases: |
+    io.ktor:ktor-client-core
+    dev.yuyuyuyuyu.composepwa
   jdk-distribution: temurin
   jdk-version: "17"
 ```
 
 ### Inputs
 
-| Name                            | Default   | Description                                                                                                                                                                                                                                                                               |
-| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app-client-id`                 |           | Required. The client ID of the GitHub App that opens the pull requests.                                                                                                                                                                                                                   |
-| `auto-merge`                    | `disable` | The merge method to enable auto-merge with: `squash`, `merge` or `rebase`. `disable` leaves auto-merge off and puts every update in one pull request.                                                                                                                                     |
-| `auto-merge-update-types`       |           | The update types to enable auto-merge for, separated by commas: `major`, `minor` and `patch`. Required unless `auto-merge` is `disable`.                                                                                                                                                  |
-| `project-directories-to-update` | `.`       | The directories of the Compose Multiplatform projects to keep up to date, one on each line, relative to the root of your repository. Set it when a project is not at the root, or when your repository has more than one. The updates of all the projects go into the same pull requests. |
-| `jdk-distribution`              | `zulu`    | The JDK distribution to run Gradle on, as [actions/setup-java](https://github.com/actions/setup-java) names it. The default matches the Compose Multiplatform project wizard.                                                                                                             |
-| `jdk-version`                   | `21`      | The JDK version to run Gradle on. It must be 17 or later, because the workflow runs its own tool on it too.                                                                                                                                                                               |
+| Name                                | Default   | Description                                                                                                                                                                                                                                                                               |
+| ----------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-client-id`                     |           | Required. The client ID of the GitHub App that opens the pull requests.                                                                                                                                                                                                                   |
+| `auto-merge`                        | `disable` | The merge method to enable auto-merge with: `squash`, `merge` or `rebase`. `disable` leaves auto-merge off and puts every update in one pull request.                                                                                                                                     |
+| `auto-merge-update-types`           |           | The update types to enable auto-merge for, separated by commas: `major`, `minor` and `patch`. Required unless `auto-merge` is `disable`.                                                                                                                                                  |
+| `project-directories-to-update`     | `.`       | The directories of the Compose Multiplatform projects to keep up to date, one on each line, relative to the root of your repository. Set it when a project is not at the root, or when your repository has more than one. The updates of all the projects go into the same pull requests. |
+| `dependencies-allowing-prereleases` | `""`      | The dependencies to move to their latest version even if it is a prerelease, one on each line: the `group:name` of a library or the ID of a plugin.                                                                                                                                       |
+| `jdk-distribution`                  | `zulu`    | The JDK distribution to run Gradle on, as [actions/setup-java](https://github.com/actions/setup-java) names it. The default matches the Compose Multiplatform project wizard.                                                                                                             |
+| `jdk-version`                       | `21`      | The JDK version to run Gradle on. It must be 17 or later, because the workflow runs its own tool on it too.                                                                                                                                                                               |
 
 ### Secrets
 

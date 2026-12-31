@@ -190,6 +190,68 @@ class PrereleaseSpec {
         )
     }
 
+    @Test
+    fun `should update a listed dependency to its latest version even if it is a prerelease`() {
+        // Arrange
+        repository
+            .add(
+                GitEntry(path = CATALOG, body = catalogWithPwaPlugin(ktor = "3.2.0", pwa = "0.7.0")),
+                GitEntry(path = "gradlew", body = gradlew.script, executable = true),
+            )
+            .commit(message = "Initial commit")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.0")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.2.1")
+        mavenServer.publish(coordinates = "io.ktor:ktor-client-core", version = "3.3.0-rc01")
+        mavenServer.publishPlugin(id = "com.example.pwa", version = "0.7.0", implementation = "com.example:pwa")
+        mavenServer.publishPlugin(id = "com.example.pwa", version = "0.8.0-alpha01", implementation = "com.example:pwa")
+        val catalogWorkspace = runner.newWorkspace()
+        repository.clone(destination = catalogWorkspace)
+        val updateCatalog =
+            UpdateVersionCatalogJob(
+                runnerPaths = runner.paths(workspace = catalogWorkspace),
+                versionSources = versionSources,
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+        val publishWorkspace = runner.newWorkspace()
+        repository.clone(destination = publishWorkspace)
+        val publish =
+            PublishJob(
+                runnerPaths = runner.paths(workspace = publishWorkspace),
+                gitHubEndpoint = gitHubEndpoint,
+                logDestination = runner.log,
+            )
+
+        // Act
+        val updatedCatalog =
+            updateCatalog.run(
+                gitHubToken = "fake-github-token",
+                dependenciesAllowingPrereleases = "io.ktor:ktor-client-core\ncom.example.pwa",
+            )
+        assertTrue(actual = updatedCatalog.isSuccess, message = updatedCatalog.exceptionOrNull()?.message)
+        val published = publish.run(appToken = "fake-app-token", appSlug = "fake-app")
+
+        // Assert
+        assertTrue(actual = published.isSuccess, message = published.exceptionOrNull()?.message)
+        assertEquals(
+            expected = catalogWithPwaPlugin(ktor = "3.3.0-rc01", pwa = "0.8.0-alpha01"),
+            actual = repository.file(branch = MANUAL_MERGE_BRANCH, path = CATALOG),
+        )
+        assertEquals(
+            expected =
+                Outcome(
+                    changedFiles = mapOf("main" to emptySet(), MANUAL_MERGE_BRANCH to setOf(CATALOG)),
+                    gitHubWrites = listOf("POST /repos/$REPOSITORY/pulls"),
+                ),
+            actual = outcome(),
+        )
+    }
+
+    private fun catalogWithPwaPlugin(
+        ktor: String,
+        pwa: String,
+    ): String = catalog(ktor = ktor) + """pwa = { id = "com.example.pwa", version = "$pwa" }""" + "\n"
+
     private fun outcome(): Outcome =
         Outcome(
             changedFiles = repository.changedFiles(),

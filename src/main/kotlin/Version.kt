@@ -17,7 +17,10 @@ class Version(
 
     val isStable: Boolean = parts.none(::isPrerelease)
 
-    fun newest(candidates: Collection<Version>): Version = (listOf(this) + candidates.filter(::accepts)).max()
+    fun newest(
+        candidates: Collection<Version>,
+        allowsPrereleases: Boolean,
+    ): Version = (listOf(this) + candidates.filter { accepts(candidate = it, allowsPrereleases = allowsPrereleases) }).max()
 
     fun updateType(to: Version): String {
         val (major, minor) = majorAndMinor()
@@ -51,8 +54,10 @@ class Version(
 
     override fun toString(): String = text
 
-    private fun accepts(candidate: Version): Boolean =
-        candidate.flavor == flavor && (candidate.isStable || (!isStable && candidate.base == base))
+    private fun accepts(
+        candidate: Version,
+        allowsPrereleases: Boolean,
+    ): Boolean = candidate.flavor == flavor && (allowsPrereleases || candidate.isStable || (!isStable && candidate.base == base))
 
     private fun majorAndMinor(): List<BigInteger> = (base + listOf(BigInteger.ZERO, BigInteger.ZERO)).take(2)
 }

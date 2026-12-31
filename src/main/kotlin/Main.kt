@@ -43,6 +43,7 @@ fun main(arguments: Array<String>) {
                         gitHubToken = environment.getValue("GITHUB_TOKEN"),
                         projectDirectoriesToUpdate =
                             environment["PROJECT_DIRECTORIES_TO_UPDATE"].orEmpty().lines().map(String::trim).filter(String::isNotEmpty),
+                        dependenciesAllowingPrereleases = environment["DEPENDENCIES_ALLOWING_PRERELEASES"],
                         autoMerge = environment["AUTO_MERGE"],
                         autoMergeUpdateTypes = environment["AUTO_MERGE_UPDATE_TYPES"],
                     )
